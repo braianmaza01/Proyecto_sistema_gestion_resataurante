@@ -19,10 +19,12 @@ body {
 
 /* Header */
 header {
-  background: linear-gradient(135deg, #2c3e50, #3498db);
+  background: linear-gradient(135deg, #2f1a0f, #031420);
   color: white;
   padding: 1rem 0;
   position: fixed;
+  /* display: flex;
+  justify-content: */
   width: 100%;
   top: 0;
   z-index: 1000;
@@ -59,6 +61,7 @@ header {
 }
 
 .nav-list {
+  list-style: none;
   display: none;
   flex-direction: column;
   position: absolute;
@@ -103,7 +106,7 @@ main {
 .hero {
   height: 100vh;
   background: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), 
-              url('../img/banner.jpg') center/cover;
+              url('../img/banner.webp') center/cover;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -180,7 +183,7 @@ input:focus, select:focus, textarea:focus {
 }
 
 .btn {
-  background: linear-gradient(135deg, #3498db, #2980b9);
+  background: linear-gradient(135deg, #2f1a0f, #031420);
   color: white;
   padding: 12px 30px;
   border: none;
@@ -222,7 +225,7 @@ th, td {
 }
 
 th {
-  background: #3498db;
+  background: #000000;
   color: white;
   font-weight: 600;
 }
@@ -233,7 +236,7 @@ tr:hover {
 
 /* Footer */
 footer {
-  background: #2c3e50;
+  background: #000000;
   color: white;
   text-align: center;
   padding: 2rem 0;

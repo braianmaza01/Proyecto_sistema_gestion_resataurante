@@ -1,0 +1,23 @@
+{
+  "config": {
+    "target": "http://localhost:3000",
+    "phases": [
+      {
+        "duration": 5,
+        "arrivalRate": 1
+      }
+    ]
+  },
+  "scenarios": [
+    {
+      "name": "Borrar todos los items",
+      "flow": [
+        {
+          "delete": {
+            "url": "/api/menu/all"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -35,6 +35,20 @@ router.put('/:id', async (req, res) => {
 });
 
 // DELETE - Eliminar
+
+
+router.delete('/all', async (req, res) => {
+  try {
+    const result = await MenuItem.deleteMany({});
+    res.json({
+      message: 'Todos los items fueron eliminados',
+      deletedCount: result.deletedCount
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 router.delete('/:id', async (req, res) => {
   try {
     const item = await MenuItem.findByIdAndDelete(req.params.id);

@@ -1,0 +1,34 @@
+{
+  "config": {
+    "target": "http://localhost:3000",
+    "phases": [
+      {
+        "duration": 30,
+        "arrivalRate": 5
+      }
+    ],
+    "plugins": {
+      "metrics-by-endpoint": {}
+    }
+  },
+  "scenarios": [
+    {
+      "flow": [
+        { "get": { "url": "/" } },
+        { "get": { "url": "/datos.html" } },
+        {
+          "post": {
+            "url": "/api/menu",
+            "json": {
+              "nombre": "Test Plato",
+              "descripcion": "Descripción de prueba",
+              "precio": 1500,
+              "categoria": "Platos Principales"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
+

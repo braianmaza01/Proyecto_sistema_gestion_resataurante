@@ -1,4 +1,4 @@
-/* Mobile First - Reset y base */
+
 * {
   margin: 0;
   padding: 0;
@@ -44,56 +44,183 @@ header {
   width: auto;
 }
 
+
 /* Navegación Mobile */
 .nav-mobile {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  padding: 1rem 0;
 }
 
 .hamburger {
   display: block;
-  font-size: 1.5rem;
+  font-size: 2rem;
   background: none;
   border: none;
   color: white;
   cursor: pointer;
+  padding: 0.5rem;
+  border-radius: 8px;
+  transition: all 0.3s ease;
+  min-width: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
+.hamburger:hover {
+  background: rgba(255,255,255,0.1);
+  transform: scale(1.1);
+}
+
+/* Menú desplegable */
 .nav-list {
   list-style: none;
   display: none;
   flex-direction: column;
   position: absolute;
-  top: 100%;
+  top: 100%; 
   left: 0;
-  width: 100%;
-  background: #2c3e50;
+  width: 100vw; /* Ancho completo pantalla */
+  background: linear-gradient(135deg, #2f1a0f, #1a0f08);
+  margin: 0;
+  padding: 0;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  backdrop-filter: blur(10px);
+  border-bottom-left-radius: 20px;
+  border-bottom-right-radius: 20px;
 }
 
 .nav-list.active {
   display: flex;
+  animation: slideDown 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.nav-list li {
+  width: 100%;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
 }
 
 .nav-list a {
   color: white;
-  padding: 1rem 20px;
+  padding: 2rem 1.5rem; 
   text-decoration: none;
-  border-bottom: 1px solid rgba(255,255,255,0.1);
+  display: block;
+  font-size: 1.3rem;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
 }
+
+.nav-list a::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #ff6b35, #f7931e);
+  transition: width 0.3s ease;
+  z-index: -1;
+}
+
+.nav-list a:hover::before {
+  width: 100%;
+}
+
+.nav-list a:hover {
+  color: white;
+  padding-left: 2.5rem;
+  transform: translateX(5px);
+}
+
+/* Animación suave de apertura */
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+    max-height: 0;
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    max-height: 500px;
+  }
+}
+
+/* Cierre suave */
+@keyframes slideUp {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+    max-height: 500px;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-20px);
+    max-height: 0;
+  }
+}
+
+
 
 /* Navegación Desktop */
 @media (min-width: 768px) {
-  .hamburger { display: none; }
-  .nav-list {
-    display: flex;
-    flex-direction: row;
-    position: static;
-    background: none;
+  .nav-mobile {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px;
   }
+  
+  .hamburger {
+    display: none;
+  }
+  
+  .nav-list {
+    position: static !important;
+    background: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    width: auto !important;
+    flex-direction: row !important;
+    display: flex !important;
+    animation: none !important;
+  }
+  
+  .nav-list li {
+    border-bottom: none !important;
+  }
+  
   .nav-list a {
-    padding: 0 15px;
-    border-bottom: none;
+    padding: 12px 20px !important; 
+    font-size: 1rem !important;
+    font-weight: 500;
+    border-radius: 25px;
+    margin: 0 5px;
+    position: relative;
+    overflow: visible;
+    min-width: auto;
+  }
+  
+  .nav-list a::before {
+    border-radius: 25px;
+    height: 100%;
+    top: 0;
+    left: 0;
+  }
+  
+  .nav-list a:hover {
+    padding-left: 20px !important; /* Sin slide exagerado */
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(255, 107, 53, 0.4);
+  }
+  
+  /* Active state */
+  .nav-link.active {
+    background: rgba(255, 107, 53, 0.2);
   }
 }
 
@@ -105,7 +232,7 @@ main {
 /* Home Banner */
 .hero {
   height: 100vh;
-  background: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), 
+  background: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), 
               url('../img/banner.webp') center/cover;
   display: flex;
   flex-direction: column;
@@ -115,14 +242,94 @@ main {
   color: white;
 }
 
-.hero h1 {
-  font-size: 2.5rem;
-  margin-bottom: 1rem;
-  text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+/* Hero Banner */
+.hero {
+  height: 100vh;
+  background: 
+    linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), 
+    url('../img/banner.webp') center/cover;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  color: white;
+  position: relative;
+  overflow: hidden;
 }
 
-@media (min-width: 768px) {
-  .hero h1 { font-size: 4rem; }
+.hero-content {
+  background: rgb(0 0 0 / 40%);
+  backdrop-filter: blur(10px);
+  padding: 3rem 2rem;
+  border-radius: 20px;
+  max-width: 700px;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+  animation: fadeInUp 1s ease-out;
+}
+
+.hero h1 {
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 700;
+  margin-bottom: 1rem;
+  text-shadow: 2px 2px 8px rgba(0,0,0,0.7);
+  font-family: 'Poppins', sans-serif;
+}
+
+.hero h2 {
+  font-size: clamp(1.3rem, 4vw, 2rem);
+  margin-bottom: 1.5rem;
+  opacity: 0.95;
+  font-weight: 400;
+}
+
+.hero p {
+  font-size: clamp(1rem, 3vw, 1.3rem);
+  margin-bottom: 2rem;
+  line-height: 1.6;
+  
+}
+
+.btn-hero {
+  display: inline-block;
+  background: linear-gradient(135deg, #ff6b35, #f7931e);
+  color: white;
+  padding: 15px 40px;
+  text-decoration: none;
+  border-radius: 50px;
+  font-weight: 600;
+  font-size: 1.1rem;
+  transition: all 0.3s ease;
+  box-shadow: 0 10px 30px rgba(255, 107, 53, 0.4);
+}
+
+.btn-hero:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 15px 40px rgba(255, 107, 53, 0.6);
+}
+
+/* Animación suave */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+
+@media (max-width: 768px) {
+  .hero-content {
+    margin: 0 1rem;
+    padding: 2rem 1.5rem;
+  }
+  
+  .btn-hero {
+    padding: 12px 30px;
+  }
 }
 
 /* Formulario Datos */

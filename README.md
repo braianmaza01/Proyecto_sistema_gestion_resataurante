@@ -1,4 +1,4 @@
-# 🍽️ La Cantina - Sistema de Gestión de Menú
+# 🍽️ Best Food - Sistema de Gestión de Menú
 
 ## Descripción
 Sistema web full stack para gestión de menú de restaurante con CRUD completo.
@@ -17,13 +17,8 @@ Sistema web full stack para gestión de menú de restaurante con CRUD completo.
 - ✅ Pruebas de carga (Artillery)
 
 ## Enlace Desplegado
-🔗 [https://tu-proyecto.glitch.me](https://tu-proyecto.glitch.me)
 
-## Instalación Local
-```bash
-npm install
-npm start
-```
+
 
 ## MongoDB Atlas
 Cluster configurado con acceso desde cualquier IP (0.0.0.0/0)

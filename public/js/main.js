@@ -1,11 +1,14 @@
 // Navegación responsive
+let editingItemId = null; // Para seguimiento de edición
+let originalFormData = null; // Para restaurar datos originales
+
 document.addEventListener('DOMContentLoaded', function () {
     const hamburger = document.getElementById('hamburger');
     const navList = document.getElementById('navList');
     const navLinks = document.querySelectorAll('.nav-link');
 
     // Toggle menú mobile
-    if (hamburger) {
+    if (hamburger && navList) {
         hamburger.addEventListener('click', () => {
             navList.classList.toggle('active');
         });
@@ -16,7 +19,7 @@ document.addEventListener('DOMContentLoaded', function () {
         link.addEventListener('click', () => {
             navLinks.forEach(l => l.classList.remove('active'));
             link.classList.add('active');
-            navList.classList.remove('active');
+          if (navList) navList.classList.remove('active');
         });
     });
 
@@ -31,21 +34,30 @@ document.addEventListener('DOMContentLoaded', function () {
 function initForm() {
     const form = document.getElementById('menuForm');
     const submitBtn = document.getElementById('submitBtn');
+    const cancelEditBtn = document.getElementById('cancelEditBtn');
+    const editModeText = document.getElementById('editModeText');
+
+    cancelEditBtn.addEventListener('click', () => {
+        cancelEdit();
+    });
 
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
-
         if (!validateForm()) return;
 
-        submitBtn.textContent = 'Guardando...';
+        const isEditing = !!editingItemId;
+        submitBtn.textContent = isEditing ? 'Actualizando...': 'Guardando...';
         submitBtn.classList.add('loading');
 
         try {
             const formData = new FormData(form);
             const data = Object.fromEntries(formData);
 
-            const response = await fetch('/api/menu', {
-                method: 'POST',
+            const url = isEditing ? `/api/menu/${editingItemId}` : '/api/menu';
+            const method = isEditing ? 'PUT' : 'POST';
+
+            const response = await fetch(url, {
+                method,
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(data)
             });
@@ -54,7 +66,8 @@ function initForm() {
                 form.reset();
                 clearErrors();
                 loadMenuItems();
-                alert('✅ Item agregado correctamente');
+                alert(isEditing ? '✅ Item actualizado correctamente' : '✅ Item agregado correctamente');
+                cancelEdit()
             } else {
                 const error = await response.json();
                 alert('❌ Error: ' + error.error);
@@ -62,8 +75,8 @@ function initForm() {
         } catch (error) {
             alert('❌ Error de conexión: ' + error.message);
         } finally {
-            submitBtn.textContent = 'Agregar al Menú';
             submitBtn.classList.remove('loading');
+            submitBtn.textContent = editingItemId ? 'Actualizar Item' : 'Agregar al Menú';
         }
     });
 }
@@ -98,7 +111,9 @@ function validateForm() {
 }
 
 function showError(errorId) {
-    document.getElementById(errorId).classList.add('show');
+    // document.getElementById(errorId).classList.add('show');
+    const errorE1 = document.getElementById(errorId);
+    if (errorE1) errorE1.classList.add('show');
 }
 
 function clearErrors() {
@@ -113,14 +128,17 @@ async function loadMenuItems() {
         const items = await response.json();
 
         const tbody = document.getElementById('menuTableBody');
+        if (!tbody) return;
+
         tbody.innerHTML = items.map(item => `
       <tr>
         <td>${item.nombre}</td>
-        <td>$${item.precio.toFixed(2)}</td>
+        <td>$${Number(item.precio).toFixed(2)}</td>
         <td>${item.categoria}</td>
         <td>${item.disponible ? '✅ Disponible' : '❌ No disponible'}</td>
         <td>
-          <button onclick="deleteItem('${item._id}')">Eliminar</button>
+          <button class="btn-edit" onclick="editItem('${item._id}')">Editar</button>
+          <button class="btn-delete" onclick="deleteItem('${item._id}')">Eliminar</button>
         </td>
       </tr>
     `).join('');
@@ -129,13 +147,71 @@ async function loadMenuItems() {
     }
 }
 
+async function editItem(id) {
+    try {
+        const response = await fetch('/api/menu');
+        const items = await response .json();
+        const item = items.find(i => i._id === id);
+        if (!item) {
+            alert('No se enconctró el ítem');
+            return;
+        }
+        
+        document.getElementById('nombre').value = item.nombre;
+        document.getElementById('descripcion').value = item.descripcion;
+        document.getElementById('precio').value = item.precio;
+        document.getElementById('categoria').value = item.categoria;
+
+        editingItemId = id;
+        originalFormData = {
+            nombre: item.nombre,
+            descripcion: item.descripcion,
+            precio: item.precio,
+            categoria: item.categoria
+        };
+
+        document.getElementById('submitBtn').textContent = 'Actualizar Item';
+        document.getElementById('cancelEditBtn').style.display = 'inline-block';
+        document.getElementById('editModeText').style.display = 'block';
+
+        document.getElementById('menuForm').scrollIntoView({ behavior: 'smooth' });
+    } catch (error) {
+        alert('Error al cargar el ítem para edición');
+    }
+}
+
+function cancelEdit() {
+    const form = document.getElementById('menuForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const cancelEditBtn = document.getElementById('cancelEditBtn');
+    const editModeText = document.getElementById('editModeText');
+
+    editingItemId = null;
+    originalFormData = null;
+
+    form.reset();
+    clearErrors();
+
+    submitBtn.textContent = 'Agregar al Menú';
+    if (cancelEditBtn) cancelEditBtn.style.display = 'none';
+    if (editModeText) editModeText.style.display = 'none';
+}
+
 async function deleteItem(id) {
-    if (confirm('¿Eliminar este ítem?')) {
-        try {
-            await fetch(`/api/menu/${id}`, { method: 'DELETE' });
-            loadMenuItems();
+    if (!confirm('¿Eliminar este ítem?')) return;
+         
+         try {
+           const response = await fetch(`/api/menu/${id}`, 
+            {method: 'DELETE'});
+
+            if (response.ok) {
+                loadMenuItems();
+                alert('✅ Item eliminado correctamente');
+            }else{
+                const error = await response.json();
+                alert('❌ Error: ' + error.error || 'No se pudo eliminar el ítem');
+            }
         } catch (error) {
             alert('Error al eliminar');
         }
     }
-}

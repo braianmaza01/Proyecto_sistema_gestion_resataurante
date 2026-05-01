@@ -26,7 +26,10 @@ router.post('/', async (req, res) => {
 // PUT - Actualizar
 router.put('/:id', async (req, res) => {
   try {
-    const item = await MenuItem.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    const item = await MenuItem.findByIdAndUpdate(
+      req.params.id, 
+      req.body, 
+      {returnDocument: 'after', runValidators: true});
     if (!item) return res.status(404).json({ error: 'Item no encontrado' });
     res.json(item);
   } catch (error) {

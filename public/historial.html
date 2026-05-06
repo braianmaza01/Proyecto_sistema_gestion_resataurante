@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Historial de ventas</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header>
+    <nav class="nav-mobile">
+      <button id="hamburger" class="hamburger">☰</button>
+      <ul id="navList" class="nav-list">
+        <li><a href="/index.html">Inicio</a></li>
+        <li><a href="/datos.html">Menú</a></li>
+        <li><a href="/pedidos.html">Pedidos</a></li>
+        <li><a href="/historial.html">Historial</a></li>
+        <li><a href="/cierre.html">Cierre de caja</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="container" style="padding-top: 100px; padding-bottom: 40px;">
+    <h1 style="margin-bottom: 1rem;">Historial de ventas</h1>
+
+    <section class="form-container" style="max-width: 100%; margin-bottom: 1.5rem;">
+      <div class="form-actions">
+        <div class="form-group" style="flex: 1; min-width: 200px;">
+          <label for="filtroTipo">Filtrar por tipo</label>
+          <select id="filtroTipo">
+            <option value="todos">Todos</option>
+            <option value="local">Local</option>
+            <option value="retira">Retira</option>
+            <option value="delivery">Delivery</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="flex: 1; min-width: 200px;">
+          <label for="filtroEstado">Filtrar por estado</label>
+          <select id="filtroEstado">
+            <option value="todos">Todos</option>
+            <option value="Pendiente">Pendiente</option>
+            <option value="En preparación">En preparación</option>
+            <option value="Listo">Listo</option>
+            <option value="Entregado">Entregado</option>
+            <option value="Cancelado">Cancelado</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top: 0;">
+      <div class="table-container" style="margin-bottom: 1.5rem;">
+        <div id="resumenVentas" class="form-container" style="max-width: 100%; margin-bottom: 1rem;"></div>
+      </div>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>N° Pedido</th>
+              <th>Fecha</th>
+              <th>Cliente</th>
+              <th>Tipo</th>
+              <th>Pago</th>
+              <th>Total</th>
+              <th>Estado</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody id="historialBody">
+            <tr>
+              <td colspan="8">Cargando ventas...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/historial.js"></script>
+</body>
+</html>

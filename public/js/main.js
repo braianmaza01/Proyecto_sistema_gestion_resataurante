@@ -89,6 +89,12 @@ function validateForm() {
     const descripcion = document.getElementById('descripcion').value.trim();
     const precio = parseFloat(document.getElementById('precio').value);
     const categoria = document.getElementById('categoria').value;
+    const stock = parseInt(document.getElementById('stock').value);
+
+if (isNaN(stock) || stock < 0) {
+    showError('error-stock');
+    isValid = false;
+}
 
     if (!nombre) {
         showError('error-nombre');
@@ -161,13 +167,15 @@ async function editItem(id) {
         document.getElementById('descripcion').value = item.descripcion;
         document.getElementById('precio').value = item.precio;
         document.getElementById('categoria').value = item.categoria;
+        document.getElementById('stock').value = item.stock;
 
         editingItemId = id;
         originalFormData = {
             nombre: item.nombre,
             descripcion: item.descripcion,
             precio: item.precio,
-            categoria: item.categoria
+            categoria: item.categoria,
+            stock: item.stock
         };
 
         document.getElementById('submitBtn').textContent = 'Actualizar Item';

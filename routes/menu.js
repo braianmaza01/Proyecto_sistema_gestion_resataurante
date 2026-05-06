@@ -1,65 +1,31 @@
+// routes/users.js
 const express = require('express');
-const MenuItem = require('../models/MenuItem.js');
 const router = express.Router();
+const usersController = require('../controllers/users.controller');
+const auth = require('../middleware/auth');
+const validate = require('../middleware/validate');
+const requireRole = require('../middleware/requireRole');
 
-// GET - Listar todos
-router.get('/', async (req, res) => {
-  try {
-    const items = await MenuItem.find().sort({ createdAt: -1 });
-    res.json(items);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
+// Rutas públicas
+router.post('/login', usersController.login);
 
-// POST - Crear nuevo
-router.post('/', async (req, res) => {
-  try {
-    const item = new MenuItem(req.body);
-    await item.save();
-    res.status(201).json(item);
-  } catch (error) {
-    res.status(400).json({ error: error.message });
-  }
-});
+router.post(
+  '/',
+  validate(['nombre', 'usuario', 'password']), // solo nombre, usuario, password obligatorios
+  usersController.createUser
+);
 
-// PUT - Actualizar
-router.put('/:id', async (req, res) => {
-  try {
-    const item = await MenuItem.findByIdAndUpdate(
-      req.params.id, 
-      req.body, 
-      {returnDocument: 'after', runValidators: true});
-    if (!item) return res.status(404).json({ error: 'Item no encontrado' });
-    res.json(item);
-  } catch (error) {
-    res.status(400).json({ error: error.message });
-  }
-});
+// Rutas protegidas
+router.get('/', auth, usersController.getUsers);
+router.get('/:id', auth, usersController.getUserById);
 
-// DELETE - Eliminar
+router.put(
+  '/:id',
+  auth,
+  requireRole('admin'), // solo admin puede actualizar
+  usersController.updateUser
+);
 
-
-router.delete('/all', async (req, res) => {
-  try {
-    const result = await MenuItem.deleteMany({});
-    res.json({
-      message: 'Todos los items fueron eliminados',
-      deletedCount: result.deletedCount
-    });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
-
-router.delete('/:id', async (req, res) => {
-  try {
-    const item = await MenuItem.findByIdAndDelete(req.params.id);
-    if (!item) return res.status(404).json({ error: 'Item no encontrado' });
-    res.json({ message: 'Item eliminado' });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
+router.delete('/:id', auth, usersController.deleteUser);
 
 module.exports = router;

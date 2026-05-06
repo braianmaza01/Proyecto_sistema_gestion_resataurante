@@ -9,6 +9,7 @@ const menuItemSchema = new mongoose.Schema({
     required: true, 
     enum: ['Entradas', 'Platos Principales', 'Bebidas', 'Postres']
   },
+  stock: { type: Number, required: true, min: 0, default: 0 },
   imagen: { type: String, default: '' },
   disponible: { type: Boolean, default: true },
   createdAt: { type: Date, default: Date.now }

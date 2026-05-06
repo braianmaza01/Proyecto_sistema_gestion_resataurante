@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cierre de caja</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header>
+    <nav class="nav-mobile">
+      <button id="hamburger" class="hamburger">☰</button>
+      <ul id="navList" class="nav-list">
+        <li><a href="/index.html">Inicio</a></li>
+        <li><a href="/datos.html">Menú</a></li>
+        <li><a href="/pedidos.html">Pedidos</a></li>
+        <li><a href="/historial.html">Historial</a></li>
+        <li><a href="/cierre.html">Cierre de caja</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="container" style="padding-top: 100px; padding-bottom: 40px;">
+    <h1 style="margin-bottom: 1rem;">Cierre de caja</h1>
+
+    <section class="form-container" style="max-width: 100%; margin-bottom: 1.5rem;">
+      <div class="form-group">
+        <label for="turno">Turno</label>
+        <select id="turno">
+          <option value="dia">Día</option>
+          <option value="mañana">Mañana</option>
+          <option value="tarde">Tarde</option>
+          <option value="noche">Noche</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="observaciones">Observaciones</label>
+        <textarea id="observaciones" rows="4" placeholder="Notas del cierre"></textarea>
+      </div>
+
+      <div id="resumenCierre" class="carrito-box" style="margin-top: 1rem;">
+        <h2>Resumen</h2>
+        <p><strong>Total ventas:</strong> $<span id="totalVentas">0.00</span></p>
+        <p><strong>Ganancia delivery:</strong> $<span id="totalDelivery">0.00</span></p>
+        <p><strong>Pedidos totales:</strong> <span id="pedidosTotales">0</span></p>
+        <p><strong>Pedidos pagados:</strong> <span id="pedidosPagados">0</span></p>
+        <p><strong>Pedidos pendientes:</strong> <span id="pedidosPendientes">0</span></p>
+      </div>
+
+      <div style="margin-top: 1rem; display: flex; gap: 10px; flex-wrap: wrap;">
+        <button type="button" id="btnCargarResumen" class="btn">Cargar resumen</button>
+        <button type="button" id="btnGuardarCierre" class="btn btn-confirmar">Guardar cierre y borrar pedidos</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/cierre.js"></script>
+</body>
+</html>

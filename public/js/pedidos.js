@@ -1,5 +1,14 @@
 let carrito = [];
 
+// ✅ MANEJO DE 401 + REDIRECCIÓN LOGIN
+function handleUnauthorized(status) {
+  if (status === 401) {
+    localStorage.clear();
+    alert('Tu sesión expiró. Por favor, volvé a loguearte.');
+    window.location.href = '/login.html';
+  }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   const hamburger = document.getElementById('hamburger');
   const navList = document.getElementById('navList');
@@ -22,7 +31,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
 async function cargarMenu() {
   try {
-    const res = await fetch('/api/menu');
+    const token = localStorage.getItem('token');
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
+    const res = await fetch('/api/menu', {
+      headers
+    });
+
+    if (!res.ok) {
+      handleUnauthorized(res.status);
+      return;
+    }
+
     const items = await res.json();
     const cont = document.getElementById('menuPedidos');
     if (!cont) return;
@@ -133,11 +153,17 @@ async function confirmarPedido() {
   }
 
   try {
+    const token = localStorage.getItem('token');
+    const headers = {
+      'Content-Type': 'application/json',
+      ...(token && { Authorization: `Bearer ${token}` })
+    };
+
     const items = carrito.map(({ menuItemId, cantidad }) => ({ menuItemId, cantidad }));
 
     const res = await fetch('/api/orders', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify({
         items,
         tipoPedido,
@@ -151,9 +177,14 @@ async function confirmarPedido() {
       })
     });
 
-    const data = await res.json();
-    if (!res.ok) return alert(data.error || 'Error al crear el pedido');
+    if (!res.ok) {
+      handleUnauthorized(res.status);
+      const data = await res.json();
+      alert(data.error || 'Error al crear el pedido');
+      return;
+    }
 
+    const data = await res.json();
     alert(`✅ ${data.message}\nNúmero de pedido: ${data.numeroPedido}\nTotal: $${Number(data.total).toFixed(2)}`);
 
     carrito = [];
@@ -166,3 +197,5 @@ async function confirmarPedido() {
     alert('Error de conexión');
   }
 }
+
+console.log('pedidos.js loaded'); // 👈

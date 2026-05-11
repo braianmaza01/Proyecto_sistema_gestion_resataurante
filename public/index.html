@@ -7,6 +7,13 @@
     <title>Best Food - Restaurante</title>
     <link rel="stylesheet" href="css/styles.css">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        // Si el usuario no está logueado, redirige a login
+        if (!localStorage.getItem('token')) {
+            window.location.href = '/login.html';
+        }
+    </script>
 </head>
 
 <body>
@@ -27,12 +34,13 @@
 
     <main>
         <section class="hero">
-            <div class ="hero-content">
+            <div class="hero-content">
                 <h1>Bienvenido a Best Food
                 </h1>
                 <h2>sistema de gestion de carta</h2>
-                <p>Control total de tu menú. Agrega, edita y elimina platos en segundos. Optimiza la gestión de tu restaurante.</p>
-                 <a href="datos.html" class="btn-hero">Ir a Gestión de Menú</a>
+                <p>Control total de tu menú. Agrega, edita y elimina platos en segundos. Optimiza la gestión de tu
+                    restaurante.</p>
+                <a href="datos.html" class="btn-hero">Ir a Gestión de Menú</a>
             </div>
         </section>
     </main>
@@ -44,6 +52,7 @@
     </footer>
 
     <script src="js/main.js"></script>
+    
 </body>
 
 </html>

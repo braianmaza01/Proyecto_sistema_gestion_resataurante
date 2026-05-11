@@ -3,26 +3,38 @@ const Order = require('../models/Order');
 const CashClosing = require('../models/CashClosing');
 const { logAction } = require('./audit.service');
 
-async function getOrders() {
-  return Order.find().sort({ createdAt: -1 });
+
+async function getOrders(filters = {}) {
+  try {
+    const query = Order.find(filters).sort({ createdAt: -1 });
+    return await query.exec();
+  } catch (error) {
+    throw new Error('Error al traer pedidos');
+  }
 }
 
+// ✅ 2. getOrderById
 async function getOrderById(id) {
   return Order.findById(id);
 }
 
+// ✅ 3. getCloseReport (ya está bien)
 async function getCloseReport() {
   const pedidos = await Order.find();
 
   const totalVentas = pedidos.reduce((acc, o) => acc + Number(o.total || 0), 0);
-  const totalDelivery = pedidos.filter(o => o.tipoPedido === 'delivery').reduce((acc, o) => acc + Number(o.deliveryFee || 0), 0);
+  const totalDelivery = pedidos
+    .filter(o => o.tipoPedido === 'delivery')
+    .reduce((acc, o) => acc + Number(o.deliveryFee || 0), 0);
   const pedidosTotales = pedidos.length;
   const pedidosPagados = pedidos.filter(o => o.pagado).length;
   const pedidosPendientes = pedidos.filter(o => !o.pagado).length;
+  const pedidosCancelados = pedidos.filter(o => o.estado === 'Cancelado').length;
 
-  return { totalVentas, totalDelivery, pedidosTotales, pedidosPagados, pedidosPendientes };
+  return { totalVentas, totalDelivery, pedidosTotales, pedidosPagados, pedidosPendientes, pedidosCancelados };
 }
 
+// ✅ 4. createOrder
 async function createOrder(data, userId = null) {
   const {
     items,
@@ -51,10 +63,17 @@ async function createOrder(data, userId = null) {
     if (!menuItem.disponible) throw new Error(`${menuItem.nombre} no está disponible`);
     if (menuItem.stock < item.cantidad) throw new Error(`Stock insuficiente para ${menuItem.nombre}`);
     total += menuItem.precio * item.cantidad;
-    orderItems.push({ menuItem: menuItem._id, nombre: menuItem.nombre, precio: menuItem.precio, cantidad: item.cantidad });
+    orderItems.push({
+      menuItem: menuItem._id,
+      nombre: menuItem.nombre,
+      precio: menuItem.precio,
+      cantidad: item.cantidad
+    });
   }
 
-  const lastOrder = await Order.findOne({ numeroPedido: { $exists: true, $ne: null } }).sort({ numeroPedido: -1 }).lean();
+  const lastOrder = await Order.findOne({ numeroPedido: { $exists: true, $ne: null } })
+    .sort({ numeroPedido: -1 })
+    .lean();
   const lastNumero = Number(lastOrder?.numeroPedido);
   const nextNumero = Number.isFinite(lastNumero) ? lastNumero + 1 : 1;
 
@@ -89,6 +108,7 @@ async function createOrder(data, userId = null) {
   return { message: 'Pedido confirmado', numeroPedido: order.numeroPedido, total: order.total, order };
 }
 
+// ✅ 5. updateOrderStatus
 async function updateOrderStatus(id, estado, userId = null) {
   if (!['Pendiente', 'En preparación', 'Listo', 'Entregado', 'Cancelado'].includes(estado)) throw new Error('Estado inválido');
 
@@ -109,11 +129,13 @@ async function updateOrderStatus(id, estado, userId = null) {
   return updated;
 }
 
+// ✅ 6. updateOrderPayment
 async function updateOrderPayment(id, body, userId = null) {
   const { pagado, metodoPago } = body;
 
   if (typeof pagado !== 'boolean') throw new Error('pagado debe ser boolean');
-  if (metodoPago && !['efectivo', 'transferencia', 'tarjeta', 'delivery'].includes(metodoPago)) throw new Error('Método de pago inválido');
+  if (metodoPago && !['efectivo', 'transferencia', 'tarjeta', 'delivery'].includes(metodoPago))
+    throw new Error('Método de pago inválido');
 
   const update = { pagado };
   if (metodoPago) update.metodoPago = metodoPago;
@@ -132,6 +154,7 @@ async function updateOrderPayment(id, body, userId = null) {
   return order;
 }
 
+// ✅ 7. closeDay
 async function closeDay(data, userId = null) {
   const { turno = 'dia', observaciones = '' } = data;
   const report = await getCloseReport();
@@ -155,8 +178,13 @@ async function closeDay(data, userId = null) {
   return cierre;
 }
 
+// ✅ 8. deleteClosedOrders (no borrar todos los pedidos, solo los cerrados / óptico)
+
+// Si querés borrar solo los pedidos de cierres cerrados, adaptalo según tu modelo de CashClosing.
+// Por ahora, una versión “limitada” que no borra todos:
 async function deleteClosedOrders(userId = null) {
-  const result = await Order.deleteMany({});
+  // Ejemplo: solo borrar pedidos con estado cerrado o similar
+  const result = await Order.deleteMany({ estado: 'Cancelado' }); 
 
   await logAction({
     userId,

@@ -4,8 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Cierre de caja</title>
-  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="css/styles.css">
+
+  <script>
+    if (!localStorage.getItem('token')) {
+      window.location.href = '/login.html';
+    }
+  </script>
 </head>
+
 <body>
   <header>
     <nav class="nav-mobile">
@@ -46,15 +53,60 @@
         <p><strong>Pedidos totales:</strong> <span id="pedidosTotales">0</span></p>
         <p><strong>Pedidos pagados:</strong> <span id="pedidosPagados">0</span></p>
         <p><strong>Pedidos pendientes:</strong> <span id="pedidosPendientes">0</span></p>
+        <p><strong>Pedidos cancelados:</strong> <span id="pedidosCancelados">0</span></p>
       </div>
 
       <div style="margin-top: 1rem; display: flex; gap: 10px; flex-wrap: wrap;">
         <button type="button" id="btnCargarResumen" class="btn">Cargar resumen</button>
         <button type="button" id="btnGuardarCierre" class="btn btn-confirmar">Guardar cierre y borrar pedidos</button>
+        <button type="button" id="btnImprimirCierre" class="btn btn-secondary">
+          Imprimir cierre
+        </button>
       </div>
     </section>
-  </main>
 
+
+    <!-- 🖨️ INFORME DE CIERRE (oculto por defecto, visible solo al imprimir) -->
+<div id="informeCierre" class="print-only">
+  <div class="report-header">
+    <h1>📋 Informe de Cierre de Caja</h1>
+    <!-- <p id="fechaCierre" class="report-date">Cargando fecha...</p> -->
+  </div>
+  
+  <table class="report-table">
+    <thead>
+      <tr><th>Concepto</th><th>Valor</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Total Ventas</td><td id="impTotalVentas">$0.00</td></tr>
+      <tr><td>Ganancia Delivery</td><td id="impTotalDelivery">$0.00</td></tr>
+      <tr><td>Pedidos Totales</td><td id="impPedidosTotales">0</td></tr>
+      <tr><td>Pedidos Pagados</td><td id="impPedidosPagados">0</td></tr>
+      <tr><td>Pedidos Pendientes</td><td id="impPedidosPendientes">0</td></tr>
+      <tr><td>Pedidos Cancelados</td><td id="impPedidosCancelados">0</td></tr>
+    </tbody>
+  </table>
+
+  <div class="report-footer">
+    <p><strong>Turno:</strong> <span id="impTurno">-</span></p>
+    <p><strong>Observaciones:</strong> <span id="impObservaciones">-</span></p>
+    <p class="signature-line">Firma del encargado: _________________________</p>
+    <p class="report-footer-note">Sistema de Gestión de Bar - <span id="impFechaPie"></span></p>
+  </div>
+</div>
+
+    <!-- <div id="informeCierre" class="informe-cierre" style="display: none; padding: 20px; background: #fff; border: 1px solid #ddd; margin-top: 20px; max-width: 600px;">
+      <h2>Cierre de caja</h2>
+      <p><strong>Total ventas:</strong> <span id="impTotalVentas">0.00</span></p>
+      <p><strong>Ganancia delivery:</strong> <span id="impTotalDelivery">0.00</span></p>
+      <p><strong>Pedidos totales:</strong> <span id="impPedidosTotales">0</span></p>
+      <p><strong>Pedidos pagados:</strong> <span id="impPedidosPagados">0</span></p>
+      <p><strong>Pedidos pendientes:</strong> <span id="impPedidosPendientes">0</span></p>
+      <p><strong>Pedidos cancelados:</strong> <span id="impPedidosCancelados">0</span></p>
+    </div>
+  </main>  -->
+
+  <script src="/js/auth.service.js"></script>
   <script src="/js/cierre.js"></script>
 </body>
 </html>

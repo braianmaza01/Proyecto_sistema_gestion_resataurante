@@ -1,31 +1,18 @@
-// routes/users.js
+// routes/menu.js
 const express = require('express');
 const router = express.Router();
-const usersController = require('../controllers/users.controller');
+const menuController = require('../controllers/menu.controller');
 const auth = require('../middleware/auth');
-const validate = require('../middleware/validate');
 const requireRole = require('../middleware/requireRole');
 
-// Rutas públicas
-router.post('/login', usersController.login);
+// Todos los usuarios logueados pueden ver el menú
+router.get('/', auth, menuController.getMenuItems);
+router.get('/:id', auth, menuController.getMenuItemById);
 
-router.post(
-  '/',
-  validate(['nombre', 'usuario', 'password']), // solo nombre, usuario, password obligatorios
-  usersController.createUser
-);
-
-// Rutas protegidas
-router.get('/', auth, usersController.getUsers);
-router.get('/:id', auth, usersController.getUserById);
-
-router.put(
-  '/:id',
-  auth,
-  requireRole('admin'), // solo admin puede actualizar
-  usersController.updateUser
-);
-
-router.delete('/:id', auth, usersController.deleteUser);
+// Solo admin puede crear, editar, cambiar disponibilidad o borrar
+router.post('/', auth, requireRole('admin'), menuController.createMenuItem);
+router.put('/:id', auth, requireRole('admin'), menuController.updateMenuItem);
+router.patch('/:id/disponible', auth, requireRole('admin'), menuController.updateAvailability);
+router.delete('/:id', auth, requireRole('admin'), menuController.deleteMenuItem);
 
 module.exports = router;

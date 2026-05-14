@@ -212,17 +212,15 @@ async function closeDay(data, userId = null) {
 // ✅ CORREGIDO: Solo elimina pedidos finalizados de días anteriores (evita borrados accidentales de hoy)
 
 async function deleteClosedOrders(userId = null) {
-  // ✅ Usamos UTC para coincidir con cómo MongoDB guarda las fechas
-  const start = new Date();
-  start.setUTCHours(0, 0, 0, 0);
-  const end = new Date();
-  end.setUTCHours(23, 59, 59, 999);
+  const now = new Date();
+  // Crear inicio y fin del día actual en UTC exacto (evita desfases por zona horaria del servidor)
+  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0, 0));
+  const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 23, 59, 59, 999));
 
-  // Borra todos los pedidos de hoy. 
-  // 💡 Si solo querés borrar los finalizados, descomentá la línea de 'estado':
+  console.log('🗑️ Rango de eliminación (UTC):', { start: start.toISOString(), end: end.toISOString() });
+
   const result = await Order.deleteMany({
     createdAt: { $gte: start, $lte: end }
-    // estado: { $in: ['Entregado', 'Cancelado'] } // ← Descomentar si querés filtrar por estado
   });
 
   await logAction({

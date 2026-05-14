@@ -36,6 +36,9 @@ document.addEventListener('DOMContentLoaded', () => {
 async function cargarHistorial() {
   console.log('📡 Cargando historial desde /api/orders...');
   
+  // ✅ NUEVO: Limpiar el array local ANTES del fetch para evitar datos cacheados
+  pedidos = [];
+  
   const token = localStorage.getItem('token');
   if (!token) {
     console.warn('🔑 Sin token. Redirigiendo a login...');

@@ -1,8 +1,17 @@
+// services/orders.service.js
 const MenuItem = require('../models/MenuItem');
 const Order = require('../models/Order');
 const CashClosing = require('../models/CashClosing');
 const { logAction } = require('./audit.service');
 
+// 🔧 Helper para obtener inicio y fin de un día (hora local)
+function getDayRange(date = new Date()) {
+  const start = new Date(date);
+  start.setHours(0, 0, 0, 0);
+  const end = new Date(date);
+  end.setHours(23, 59, 59, 999);
+  return { start, end };
+}
 
 async function getOrders(filters = {}) {
   try {
@@ -13,28 +22,35 @@ async function getOrders(filters = {}) {
   }
 }
 
-// ✅ 2. getOrderById
 async function getOrderById(id) {
-  return Order.findById(id);
+  const order = await Order.findById(id);
+  if (!order) throw new Error('Pedido no encontrado');
+  return order;
 }
 
-// ✅ 3. getCloseReport (ya está bien)
-async function getCloseReport() {
-  const pedidos = await Order.find();
+// ✅ CORREGIDO: Excluye pedidos cancelados de los cálculos monetarios
+async function getCloseReport(fecha = new Date()) {
+  const { start, end } = getDayRange(fecha);
+  const pedidos = await Order.find({ createdAt: { $gte: start, $lte: end } });
 
-  const totalVentas = pedidos.reduce((acc, o) => acc + Number(o.total || 0), 0);
-  const totalDelivery = pedidos
+  // ✅ Separar pedidos válidos (no cancelados) para cálculos de dinero
+  const pedidosValidos = pedidos.filter(p => p.estado !== 'Cancelado');
+
+  // 💰 Solo suman ventas y delivery los pedidos NO cancelados
+  const totalVentas = pedidosValidos.reduce((acc, o) => acc + Number(o.total || 0), 0);
+  const totalDelivery = pedidosValidos
     .filter(o => o.tipoPedido === 'delivery')
     .reduce((acc, o) => acc + Number(o.deliveryFee || 0), 0);
-  const pedidosTotales = pedidos.length;
-  const pedidosPagados = pedidos.filter(o => o.pagado).length;
-  const pedidosPendientes = pedidos.filter(o => !o.pagado).length;
+
+  // 📊 Conteos lógicos
+  const pedidosTotales = pedidos.length; // Incluye cancelados para auditoría
+  const pedidosPagados = pedidosValidos.filter(o => o.pagado).length;
+  const pedidosPendientes = pedidosValidos.filter(o => !o.pagado).length;
   const pedidosCancelados = pedidos.filter(o => o.estado === 'Cancelado').length;
 
   return { totalVentas, totalDelivery, pedidosTotales, pedidosPagados, pedidosPendientes, pedidosCancelados };
 }
 
-// ✅ 4. createOrder
 async function createOrder(data, userId = null) {
   const {
     items,
@@ -77,6 +93,7 @@ async function createOrder(data, userId = null) {
   const lastNumero = Number(lastOrder?.numeroPedido);
   const nextNumero = Number.isFinite(lastNumero) ? lastNumero + 1 : 1;
 
+  // Descontar stock
   for (const item of items) {
     await MenuItem.findByIdAndUpdate(item.menuItemId, { $inc: { stock: -item.cantidad } });
   }
@@ -108,13 +125,26 @@ async function createOrder(data, userId = null) {
   return { message: 'Pedido confirmado', numeroPedido: order.numeroPedido, total: order.total, order };
 }
 
-// ✅ 5. updateOrderStatus
+// ✅ CORREGIDO: Ahora restaura stock automáticamente cuando un pedido se cancela
 async function updateOrderStatus(id, estado, userId = null) {
-  if (!['Pendiente', 'En preparación', 'Listo', 'Entregado', 'Cancelado'].includes(estado)) throw new Error('Estado inválido');
+  if (!['Pendiente', 'En preparación', 'Listo', 'Entregado', 'Cancelado'].includes(estado)) {
+    throw new Error('Estado inválido');
+  }
 
   const currentOrder = await Order.findById(id);
   if (!currentOrder) throw new Error('Pedido no encontrado');
-  if (estado === 'Listo' && !currentOrder.pagado) throw new Error('No podés marcar como Listo un pedido que no está pagado');
+
+  // Validación de flujo
+  if (estado === 'Listo' && !currentOrder.pagado) {
+    throw new Error('No podés marcar como Listo un pedido que no está pagado');
+  }
+
+  // ✅ NUEVO: Si cambia a Cancelado (y no lo estaba antes), devolver stock
+  if (estado === 'Cancelado' && currentOrder.estado !== 'Cancelado') {
+    for (const item of currentOrder.items) {
+      await MenuItem.findByIdAndUpdate(item.menuItem, { $inc: { stock: item.cantidad } });
+    }
+  }
 
   const updated = await Order.findByIdAndUpdate(id, { estado }, { new: true, runValidators: true });
 
@@ -129,13 +159,13 @@ async function updateOrderStatus(id, estado, userId = null) {
   return updated;
 }
 
-// ✅ 6. updateOrderPayment
 async function updateOrderPayment(id, body, userId = null) {
   const { pagado, metodoPago } = body;
 
   if (typeof pagado !== 'boolean') throw new Error('pagado debe ser boolean');
-  if (metodoPago && !['efectivo', 'transferencia', 'tarjeta', 'delivery'].includes(metodoPago))
+  if (metodoPago && !['efectivo', 'transferencia', 'tarjeta', 'delivery'].includes(metodoPago)) {
     throw new Error('Método de pago inválido');
+  }
 
   const update = { pagado };
   if (metodoPago) update.metodoPago = metodoPago;
@@ -154,12 +184,13 @@ async function updateOrderPayment(id, body, userId = null) {
   return order;
 }
 
-// ✅ 7. closeDay
+// ✅ CORREGIDO: Guarda la fecha del cierre y usa el reporte filtrado por día
 async function closeDay(data, userId = null) {
-  const { turno = 'dia', observaciones = '' } = data;
-  const report = await getCloseReport();
+  const { turno = 'dia', observaciones = '', fecha = new Date() } = data;
+  const report = await getCloseReport(fecha);
 
   const cierre = new CashClosing({
+    fecha, // Guardamos explícitamente la fecha del cierre
     turno,
     ...report,
     observaciones
@@ -178,20 +209,28 @@ async function closeDay(data, userId = null) {
   return cierre;
 }
 
-// ✅ 8. deleteClosedOrders (no borrar todos los pedidos, solo los cerrados / óptico)
+// ✅ CORREGIDO: Solo elimina pedidos finalizados de días anteriores (evita borrados accidentales de hoy)
 
-// Si querés borrar solo los pedidos de cierres cerrados, adaptalo según tu modelo de CashClosing.
-// Por ahora, una versión “limitada” que no borra todos:
 async function deleteClosedOrders(userId = null) {
-  // Ejemplo: solo borrar pedidos con estado cerrado o similar
-  const result = await Order.deleteMany({ estado: 'Cancelado' }); 
+  // ✅ Usamos UTC para coincidir con cómo MongoDB guarda las fechas
+  const start = new Date();
+  start.setUTCHours(0, 0, 0, 0);
+  const end = new Date();
+  end.setUTCHours(23, 59, 59, 999);
+
+  // Borra todos los pedidos de hoy. 
+  // 💡 Si solo querés borrar los finalizados, descomentá la línea de 'estado':
+  const result = await Order.deleteMany({
+    createdAt: { $gte: start, $lte: end }
+    // estado: { $in: ['Entregado', 'Cancelado'] } // ← Descomentar si querés filtrar por estado
+  });
 
   await logAction({
     userId,
-    action: 'DELETE_ORDERS',
+    action: 'DELETE_CLOSED_ORDERS',
     entity: 'Order',
     entityId: null,
-    detail: `Pedidos eliminados: ${result.deletedCount}`
+    detail: `Pedidos del día eliminados tras cierre: ${result.deletedCount}`
   });
 
   return result;

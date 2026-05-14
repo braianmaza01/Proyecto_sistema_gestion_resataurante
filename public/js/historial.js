@@ -1,111 +1,159 @@
-// ✅ ACCESO SEGURO A auth.service (evita errores de declaración duplicada)
-function getHeaders() {
-  return window.authService?.getHeaders?.() || { 'Content-Type': 'application/json' };
-}
-
-function handleUnauthorized(status) {
-  return window.authService?.handleUnauthorized?.(status);
-}
-
-function requireAuth() {
-  return window.authService?.requireAuth?.() ?? true;
-}
-
+// public/js/historial.js
 let pedidos = [];
 
-// ✅ Cargar historial con debug
-async function cargarHistorial() {
-  console.log('🔄 Cargando historial de pedidos...');
+document.addEventListener('DOMContentLoaded', () => {
+  console.log('🚀 historial.js: DOM listo');
   
-  if (!requireAuth()) {
-    console.warn('⚠️ requireAuth() falló');
+  const hamburger = document.getElementById('hamburger');
+  const navList = document.getElementById('navList');
+  const filtroTipo = document.getElementById('filtroTipo');
+  const filtroEstado = document.getElementById('filtroEstado');
+  const btnActualizar = document.getElementById('btnActualizar');
+  const historialBody = document.getElementById('historialBody');
+  const resumenVentas = document.getElementById('resumenVentas');
+
+  // Menú móvil
+  if (hamburger && navList) {
+    hamburger.addEventListener('click', () => navList.classList.toggle('active'));
+  }
+
+  // Filtros automáticos al cambiar
+  if (filtroTipo) filtroTipo.addEventListener('change', cargarHistorial);
+  if (filtroEstado) filtroEstado.addEventListener('change', cargarHistorial);
+
+  // Botón actualizar manual
+  if (btnActualizar) {
+    btnActualizar.addEventListener('click', () => {
+      console.log('🔄 Actualización manual solicitada');
+      cargarHistorial();
+    });
+  }
+
+  // Carga inicial
+  cargarHistorial();
+});
+
+async function cargarHistorial() {
+  console.log('📡 Cargando historial desde /api/orders...');
+  
+  const token = localStorage.getItem('token');
+  if (!token) {
+    console.warn('🔑 Sin token. Redirigiendo a login...');
+    window.location.href = '/login.html';
     return;
   }
 
+  const headers = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${token}`
+  };
+
+  const tipo = document.getElementById('filtroTipo')?.value || 'todos';
+  const estado = document.getElementById('filtroEstado')?.value || 'todos';
+
+  const params = new URLSearchParams();
+  if (tipo !== 'todos') params.append('tipoPedido', tipo);
+  if (estado !== 'todos') params.append('estado', estado);
+  params.append('_', Date.now()); // Cache buster
+
+  const url = `/api/orders?${params.toString()}`;
+  console.log('🔗 URL:', url);
+
   try {
-    const headers = getHeaders();
-    const tipo = document.getElementById('filtroTipo')?.value || 'todos';
-    const estado = document.getElementById('filtroEstado')?.value || 'todos';
-
-    // Construimos la URL con los filtros
-    let url = '/api/orders';
-    const params = new URLSearchParams();
-    if (tipo !== 'todos') params.append('tipoPedido', tipo);
-    if (estado !== 'todos') params.append('estado', estado);
-
-    if (params.toString()) {
-      url += '?' + params.toString();
-    }
-
-    console.log('🔗 Fetching:', url);
-    console.log('🔐 Headers:', headers);
-
-    const res = await fetch(url, { headers });
-    console.log('📡 Status:', res.status);
+    const res = await fetch(url, { headers, cache: 'no-store' });
+    console.log('📥 Respuesta:', res.status, res.statusText);
 
     if (!res.ok) {
-      handleUnauthorized(res.status);
-      if (res.status === 404) {
-        console.error('❌ Endpoint /api/orders no encontrado. Revisá routes/orders.js');
-        renderHistorial('Error: La ruta de pedidos no está disponible');
-      } else if (res.status === 401) {
-        console.error('❌ Token inválido o expirado');
-        renderHistorial('Error: Sesión expirada');
+      if (res.status === 401 || res.status === 403) {
+        localStorage.clear();
+        window.location.href = '/login.html';
+        return;
       }
-      return;
+      throw new Error(`Error del servidor: ${res.status}`);
     }
 
     const data = await res.json();
-    console.log('📦 Pedidos recibidos:', Array.isArray(data) ? data.length : 'formato inesperado', data);
-    
     pedidos = Array.isArray(data) ? data : [];
+    console.log('✅ Pedidos recibidos:', pedidos.length);
     renderHistorial();
-    
   } catch (error) {
-    console.error('💥 Error cargando historial:', error);
-    renderHistorial('Error de conexión: ' + error.message);
+    console.error('💥 Error cargando historial:', error.message);
+    renderHistorial('Error de conexión. Revisá la consola (F12).');
   }
 }
 
-// ✅ Calcula el resumen (sin pedidos cancelados)
-function calcularResumen(orders) {
-  const paraSuma = orders.filter(order => order.estado !== 'Cancelado');
+function renderHistorial(message = '') {
+  const tbody = document.getElementById('historialBody');
+  const resumen = document.getElementById('resumenVentas');
+  
+  if (!tbody) {
+    console.error('❌ No se encontró #historialBody en el HTML');
+    return;
+  }
 
+  const tipo = document.getElementById('filtroTipo')?.value || 'todos';
+  const estado = document.getElementById('filtroEstado')?.value || 'todos';
+
+  const filtrados = pedidos.filter(order => {
+    if (!order) return false;
+    const okTipo = tipo === 'todos' || order.tipoPedido === tipo;
+    const okEstado = estado === 'todos' || order.estado === estado;
+    return okTipo && okEstado;
+  });
+
+  const { totalVentas, totalDelivery, pedidosPagados, pedidosPendientes } = calcularResumen(filtrados);
+
+  if (resumen) {
+    resumen.innerHTML = generarResumenHTML(totalVentas, totalDelivery, pedidosPagados, pedidosPendientes);
+  }
+
+  if (message) {
+    tbody.innerHTML = `<tr><td colspan="8" class="text-center" style="color:#e74c3c;">${message}</td></tr>`;
+    return;
+  }
+
+  if (!filtrados.length) {
+    tbody.innerHTML = `<tr><td colspan="8" class="text-center">No hay pedidos con esos filtros</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtrados.map(crearFilaPedido).join('');
+}
+
+function calcularResumen(orders) {
+  const paraSuma = orders.filter(o => o.estado !== 'Cancelado');
   const totalVentas = paraSuma.reduce((acc, o) => acc + Number(o.total || 0), 0);
   const totalDelivery = paraSuma
     .filter(o => o.tipoPedido === 'delivery')
     .reduce((acc, o) => acc + Number(o.deliveryFee || 0), 0);
   const pedidosPagados = paraSuma.filter(o => o.pagado).length;
   const pedidosPendientes = paraSuma.filter(o => !o.pagado).length;
-
   return { totalVentas, totalDelivery, pedidosPagados, pedidosPendientes };
 }
 
-// ✅ Genera el HTML del resumen
 function generarResumenHTML(totalVentas, totalDelivery, pedidosPagados, pedidosPendientes) {
   return `
-    <div class="form-actions">
-      <div class="form-group" style="flex: 1; min-width: 180px;">
+    <div class="form-actions" style="display:flex; gap:12px; flex-wrap:wrap; margin-top:0;">
+      <div class="form-group" style="flex:1; min-width:180px;">
         <label>Total ventas</label>
         <div class="edit-mode">$${Number(totalVentas || 0).toFixed(2)}</div>
       </div>
-      <div class="form-group" style="flex: 1; min-width: 180px;">
+      <div class="form-group" style="flex:1; min-width:180px;">
         <label>Ganancia delivery</label>
         <div class="edit-mode">$${Number(totalDelivery || 0).toFixed(2)}</div>
       </div>
-      <div class="form-group" style="flex: 1; min-width: 180px;">
+      <div class="form-group" style="flex:1; min-width:180px;">
         <label>Pedidos pagados</label>
-        <div class="edit-mode">${pedidosPagados ?? 0}</div>
+        <div class="edit-mode">${pedidosPagados}</div>
       </div>
-      <div class="form-group" style="flex: 1; min-width: 180px;">
+      <div class="form-group" style="flex:1; min-width:180px;">
         <label>Pedidos pendientes</label>
-        <div class="edit-mode">${pedidosPendientes ?? 0}</div>
+        <div class="edit-mode">${pedidosPendientes}</div>
       </div>
     </div>
   `;
 }
 
-// ✅ Crea el HTML de una fila de pedido
 function crearFilaPedido(order) {
   if (!order) return '';
   
@@ -127,144 +175,93 @@ function crearFilaPedido(order) {
       <td>$${total}</td>
       <td>${estadoActual}</td>
       <td>
-        <div style="display:flex; flex-direction:column; gap:6px; min-width:160px;">
-          <button type="button" class="btn" onclick="verDetalle('${order._id}')">Ver</button>
-          <button type="button" class="btn" onclick="marcarPagado('${order._id}', true)" ${isPagado || isFinal ? 'disabled' : ''}>Pagado</button>
-          <button type="button" class="btn" onclick="cambiarEstado('${order._id}', 'En preparación')" ${!isPagado || isFinal || estadoActual === 'En preparación' ? 'disabled' : ''}>En prep.</button>
-          <button type="button" class="btn" onclick="cambiarEstado('${order._id}', 'Listo')" ${!isPagado || isFinal || estadoActual === 'Listo' ? 'disabled' : ''}>Listo</button>
-          <button type="button" class="btn" onclick="cambiarEstado('${order._id}', 'Entregado')" ${!isPagado || isFinal || estadoActual === 'Entregado' ? 'disabled' : ''}>Entregado</button>
-          <button type="button" class="btn" onclick="cambiarEstado('${order._id}', 'Cancelado')" ${isFinal ? 'disabled' : ''}>Cancelar</button>
+        <div style="display:flex; flex-direction:column; gap:4px; align-items: flex-start;">
+          <button type="button" class="btn btn-sm btn-accion" data-action="ver" data-id="${order._id}">Ver</button>
+          <button type="button" class="btn btn-sm btn-accion" data-action="pagado" data-id="${order._id}" ${isPagado || isFinal ? 'disabled' : ''}>Pagado</button>
+          <button type="button" class="btn btn-sm btn-accion" data-action="estado" data-estado="En preparación" data-id="${order._id}" ${!isPagado || isFinal || estadoActual === 'En preparación' ? 'disabled' : ''}>En prep.</button>
+          <button type="button" class="btn btn-sm btn-accion" data-action="estado" data-estado="Listo" data-id="${order._id}" ${!isPagado || isFinal || estadoActual === 'Listo' ? 'disabled' : ''}>Listo</button>
+          <button type="button" class="btn btn-sm btn-accion" data-action="estado" data-estado="Entregado" data-id="${order._id}" ${!isPagado || isFinal || estadoActual === 'Entregado' ? 'disabled' : ''}>Entregado</button>
+          <button type="button" class="btn btn-sm btn-accion" data-action="estado" data-estado="Cancelado" data-id="${order._id}" ${isFinal ? 'disabled' : ''}>Cancelar</button>
         </div>
       </td>
     </tr>
   `;
 }
 
-// ✅ Lógica de render con validaciones de elementos
-function renderHistorial(message = '') {
-  console.log('🎨 Renderizando historial...', message || `${pedidos?.length || 0} pedidos`);
-  
-  const tbody = document.getElementById('historialBody');
-  const resumen = document.getElementById('resumenVentas');
-  
-  if (!tbody) {
-    console.error('❌ No se encontró #historialBody en el HTML');
-    return;
+// ✅ Event delegation único para TODOS los botones de acción en la tabla
+document.addEventListener('click', async (e) => {
+  const btn = e.target.closest('.btn-accion');
+  if (!btn || btn.disabled) return;
+
+  const action = btn.dataset.action;
+  const id = btn.dataset.id;
+  const estado = btn.dataset.estado;
+
+  try {
+    if (action === 'ver') {
+      await verDetalle(id);
+    } else if (action === 'pagado') {
+      await marcarPagado(id, true);
+    } else if (action === 'estado') {
+      await cambiarEstado(id, estado);
+    }
+  } catch (err) {
+    console.error('💥 Error en acción de tabla:', err.message);
   }
-  if (!resumen) {
-    console.warn('⚠️ No se encontró #resumenVentas en el HTML');
-  }
+});
 
-  const tipo = document.getElementById('filtroTipo')?.value || 'todos';
-  const estado = document.getElementById('filtroEstado')?.value || 'todos';
-
-  const filtrados = (pedidos || []).filter(order => {
-    if (!order) return false;
-    const okTipo = tipo === 'todos' || order.tipoPedido === tipo;
-    const okEstado = estado === 'todos' || order.estado === estado;
-    return okTipo && okEstado;
-  });
-
-  console.log('🔍 Filtros aplicados:', { tipo, estado, resultados: filtrados.length });
-
-  const { totalVentas, totalDelivery, pedidosPagados, pedidosPendientes } =
-    calcularResumen(filtrados);
-
-  if (resumen) {
-    resumen.innerHTML = generarResumenHTML(totalVentas, totalDelivery, pedidosPagados, pedidosPendientes);
-  }
-
-  if (message) {
-    tbody.innerHTML = `<tr><td colspan="8" class="text-center">${message}</td></tr>`;
-    return;
-  }
-
-  if (!filtrados.length) {
-    tbody.innerHTML = `<tr><td colspan="8" class="text-center">No hay pedidos con esos filtros</td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = filtrados.map(crearFilaPedido).join('');
-  console.log('✅ Historial renderizado correctamente');
-}
-
-// ✅ Cambiar estado
 async function cambiarEstado(id, estado) {
   console.log(`🔄 Cambiando estado de ${id} a "${estado}"`);
-  
-  if (!requireAuth()) return;
-
-  try {
-    const headers = getHeaders();
-
-    const res = await fetch(`/api/orders/${id}/estado`, {
-      method: 'PUT',
-      headers,
-      body: JSON.stringify({ estado })
-    });
-
-    const data = await res.json();
-    if (!res.ok) {
-      console.error('❌ Error al cambiar estado:', data);
-      return alert(data.error || 'No se pudo cambiar el estado');
-    }
-
-    console.log('✅ Estado actualizado');
-    await cargarHistorial();
-  } catch (error) {
-    console.error('💥 Error de conexión:', error);
-    alert('Error de conexión');
-  }
+  await ejecutarAccion(`/api/orders/${id}/estado`, 'PUT', { estado });
 }
 
-// ✅ Marcar pagado
 async function marcarPagado(id, pagado) {
-  console.log(`💰 Marcando pedido ${id} como ${pagado ? 'pagado' : 'pendiente'}`);
-  
-  if (!requireAuth()) return;
+  console.log(`💰 Marcando pedido ${id} como pagado`);
+  await ejecutarAccion(`/api/orders/${id}/pago`, 'PUT', { pagado });
+}
+
+async function ejecutarAccion(url, method, body) {
+  const token = localStorage.getItem('token');
+  if (!token) return window.location.href = '/login.html';
 
   try {
-    const headers = getHeaders();
-
-    const res = await fetch(`/api/orders/${id}/pago`, {
-      method: 'PUT',
-      headers,
-      body: JSON.stringify({ pagado })
+    const res = await fetch(url, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify(body)
     });
 
-    const data = await res.json();
     if (!res.ok) {
-      console.error('❌ Error al actualizar pago:', data);
-      return alert(data.error || 'No se pudo actualizar el pago');
+      const err = await res.json().catch(() => ({ error: 'Error desconocido' }));
+      if (res.status === 401) return localStorage.clear(), window.location.href = '/login.html';
+      throw new Error(err.error || `Error ${res.status}`);
     }
 
-    console.log('✅ Pago actualizado');
-    await cargarHistorial();
+    console.log('✅ Acción completada');
+    cargarHistorial();
   } catch (error) {
-    console.error('💥 Error de conexión:', error);
-    alert('Error de conexión');
+    console.error('💥 Error en acción:', error.message);
+    alert('❌ ' + error.message);
   }
 }
 
-// ✅ Ver detalle de pedido
 async function verDetalle(id) {
-  console.log(`🔍 Ver detalle de pedido: ${id}`);
-  
-  if (!requireAuth()) return;
+  const token = localStorage.getItem('token');
+  if (!token) return window.location.href = '/login.html';
 
   try {
-    const headers = getHeaders();
-
-    const res = await fetch(`/api/orders/${id}`, { headers });
+    const res = await fetch(`/api/orders/${id}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
     const order = await res.json();
 
-    if (!res.ok) {
-      console.error('❌ Error al cargar pedido:', order);
-      return alert(order.error || 'No se pudo cargar el pedido');
-    }
+    if (!res.ok) throw new Error(order.error || 'No se pudo cargar el pedido');
 
     const items = (order.items || []).map(item =>
-      `${item.nombre} x${item.cantidad} - $${(item.precio * item.cantidad).toFixed(2)}`
+      `• ${item.nombre} x${item.cantidad} - $${(item.precio * item.cantidad).toFixed(2)}`
     ).join('\n');
 
     alert(
@@ -278,69 +275,9 @@ async function verDetalle(id) {
       `Items:\n${items || 'Sin items'}`
     );
   } catch (error) {
-    console.error('💥 Error al cargar detalle:', error);
-    alert('Error de conexión');
+    console.error('💥 Error al cargar detalle:', error.message);
+    alert('❌ ' + error.message);
   }
 }
-
-// ✅ Inicialización cuando el DOM esté listo
-document.addEventListener('DOMContentLoaded', () => {
-  console.log('🚀 historial.js: DOM cargado');
-  
-  // Menú hamburguesa (si existe en esta página)
-  const hamburger = document.getElementById('hamburger');
-  const navList = document.getElementById('navList');
-  if (hamburger && navList) {
-    hamburger.addEventListener('click', () => navList.classList.toggle('active'));
-  }
-
-  // Filtros con cambio automático
-  const filtroTipo = document.getElementById('filtroTipo');
-  const filtroEstado = document.getElementById('filtroEstado');
-  
-  if (filtroTipo) filtroTipo.addEventListener('change', cargarHistorial);
-  if (filtroEstado) filtroEstado.addEventListener('change', cargarHistorial);
-
-  // Botón actualizar (fuerza recarga sin caché)
-  const btnActualizar = document.getElementById('btnActualizar');
-  if (btnActualizar) {
-    btnActualizar.addEventListener('click', async () => {
-      console.log('🔄 Forzando recarga de historial...');
-      if (!requireAuth()) return;
-
-      try {
-        const headers = getHeaders();
-        const tipo = document.getElementById('filtroTipo')?.value || 'todos';
-        const estado = document.getElementById('filtroEstado')?.value || 'todos';
-
-        const params = new URLSearchParams();
-        if (tipo !== 'todos') params.append('tipoPedido', tipo);
-        if (estado !== 'todos') params.append('estado', estado);
-        params.append('_', Date.now()); // Cache buster
-
-        const res = await fetch(`/api/orders?${params.toString()}`, {
-          headers,
-          cache: 'no-store'
-        });
-
-        if (!res.ok) {
-          handleUnauthorized(res.status);
-          renderHistorial('Error al actualizar');
-          return;
-        }
-
-        const data = await res.json();
-        pedidos = Array.isArray(data) ? data : [];
-        renderHistorial();
-      } catch (error) {
-        console.error('💥 Error al actualizar:', error);
-        renderHistorial('Error de conexión');
-      }
-    });
-  }
-
-  // Cargar historial inicial
-  cargarHistorial();
-});
 
 console.log('✅ historial.js cargado correctamente');

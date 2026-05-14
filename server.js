@@ -10,3 +10,19 @@ async function start() {
 }
 
 start();
+
+// Ejecutá esto temporalmente en server.js o en una ruta de debug:
+const Order = require('./models/Order');
+async function debug() {
+  const hoy = new Date();
+  const start = new Date(hoy); start.setUTCHours(0,0,0,0);
+  const end = new Date(hoy); end.setUTCHours(23,59,59,999);
+  const pedidos = await Order.find({ createdAt: { $gte: start, $lte: end } });
+  console.log('Pedidos hoy (UTC):', pedidos.map(p => ({ 
+    numero: p.numeroPedido, 
+    estado: p.estado, 
+    total: p.total,
+    createdAt: p.createdAt 
+  })));
+}
+debug();

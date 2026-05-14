@@ -1,238 +1,180 @@
-// ✅ ACCESO SEGURO A auth.service (evita errores de declaración duplicada)
-// No usamos destructuring para evitar "Identifier already declared"
-function getHeaders() {
-  return window.authService?.getHeaders?.() || { 'Content-Type': 'application/json' };
-}
-
-function handleUnauthorized(status) {
-  return window.authService?.handleUnauthorized?.(status);
-}
-
-function requireAuth() {
-  return window.authService?.requireAuth?.() ?? true;
-}
-
+// public/js/main.js
 let editingItemId = null;
-let originalFormData = null;
 
-document.addEventListener('DOMContentLoaded', function () {
-  console.log('🚀 main.js: DOM cargado');
-  
+document.addEventListener('DOMContentLoaded', () => {
+  console.log('🚀 main.js: DOM listo');
+
   const hamburger = document.getElementById('hamburger');
   const navList = document.getElementById('navList');
-  const navLinks = document.querySelectorAll('.nav-link');
-
-  if (hamburger && navList) {
-    hamburger.addEventListener('click', () => {
-      navList.classList.toggle('active');
-    });
-  }
-
-  navLinks.forEach(link => {
-    link.addEventListener('click', () => {
-      navLinks.forEach(l => l.classList.remove('active'));
-      link.classList.add('active');
-      if (navList) navList.classList.remove('active');
-    });
-  });
-
-  const form = document.getElementById('menuForm');
-  if (form) {
-    console.log('📋 Formulario de menú encontrado, inicializando...');
-    initForm();
-    loadMenuItems();
-  }
-});
-
-// ✅ Cargar menú con token y manejo de expiración
-async function loadMenuItems() {
-  console.log('🔄 Cargando items del menú...');
-  
-  if (!requireAuth()) {
-    console.warn('⚠️ requireAuth() falló');
-    return;
-  }
-
-  try {
-    const headers = getHeaders();
-    console.log('🔐 Headers:', headers);
-    
-    const response = await fetch('/api/menu', { headers });
-    console.log('📡 Status de /api/menu:', response.status);
-
-    if (!response.ok) {
-      handleUnauthorized(response.status);
-      if (response.status === 404) {
-        console.error('❌ Endpoint /api/menu no encontrado. Revisá routes/menu.js y server.js');
-      } else if (response.status === 401) {
-        console.error('❌ Token inválido o expirado');
-      }
-      return;
-    }
-
-    const items = await response.json();
-    console.log('📦 Items recibidos:', items.length);
-    
-    const tbody = document.getElementById('menuTableBody');
-    if (!tbody) {
-      console.error('❌ No se encontró #menuTableBody en el HTML');
-      return;
-    }
-    
-    if (!items.length) {
-      tbody.innerHTML = '<tr><td colspan="5" class="text-center">No hay items en el menú</td></tr>';
-      return;
-    }
-    
-    tbody.innerHTML = items
-      .map(item => `
-        <tr>
-          <td>${item.nombre}</td>
-          <td>$${Number(item.precio).toFixed(2)}</td>
-          <td>${item.categoria}</td>
-          <td>${item.disponible ? '✅ Disponible' : '❌ No disponible'}</td>
-          <td>
-            <button class="btn-edit" onclick="editItem('${item._id}')">Editar</button>
-            <button class="btn-delete" onclick="deleteItem('${item._id}')">Eliminar</button>
-          </td>
-        </tr>
-      `)
-      .join('');
-      
-    console.log('✅ Menú renderizado correctamente');
-    
-  } catch (error) {
-    console.error('💥 Error cargando menú:', error);
-    alert('Error de conexión: ' + error.message);
-  }
-}
-
-// ✅ Formulario con token y manejo de expiración
-function initForm() {
-  const form = document.getElementById('menuForm');
+  const menuForm = document.getElementById('menuForm');
   const submitBtn = document.getElementById('submitBtn');
   const cancelEditBtn = document.getElementById('cancelEditBtn');
   const editModeText = document.getElementById('editModeText');
+  const menuTableBody = document.getElementById('menuTableBody');
 
+  // Menú móvil
+  if (hamburger && navList) {
+    hamburger.addEventListener('click', () => navList.classList.toggle('active'));
+  }
+
+  // Formulario
+  if (menuForm) {
+    menuForm.addEventListener('submit', handleFormSubmit);
+  }
+
+  // Botón cancelar edición
   if (cancelEditBtn) {
-    cancelEditBtn.addEventListener('click', () => {
-      cancelEdit();
+    cancelEditBtn.addEventListener('click', cancelEdit);
+  }
+
+  // ✅ Delegación de eventos para la tabla (Editar / Eliminar)
+  if (menuTableBody) {
+    menuTableBody.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn || btn.disabled) return;
+
+      const id = btn.dataset.id;
+      const action = btn.dataset.action;
+
+      if (action === 'editar') editItem(id);
+      if (action === 'eliminar') deleteItem(id);
     });
   }
 
-  if (form) {
-    form.addEventListener('submit', async e => {
-      e.preventDefault();
-      if (!validateForm()) return;
+  // Carga inicial
+  loadMenuItems();
+});
 
-      const isEditing = !!editingItemId;
-      if (submitBtn) {
-        submitBtn.textContent = isEditing ? 'Actualizando...' : 'Guardando...';
-        submitBtn.classList.add('loading');
-      }
 
-      try {
-        const formData = new FormData(form);
-        const data = Object.fromEntries(formData);
-
-        const url = isEditing ? `/api/menu/${editingItemId}` : '/api/menu';
-        const method = isEditing ? 'PUT' : 'POST';
-
-        const headers = getHeaders();
-
-        console.log(`📤 ${method} ${url}`, data);
-        
-        const response = await fetch(url, {
-          method,
-          headers,
-          body: JSON.stringify(data)
-        });
-
-        if (!response.ok) {
-          handleUnauthorized(response.status);
-          const error = await response.json();
-          alert('❌ Error: ' + error.error);
-          return;
-        }
-
-        form.reset();
-        clearErrors();
-        loadMenuItems();
-        alert(isEditing ? '✅ Item actualizado correctamente' : '✅ Item agregado correctamente');
-        cancelEdit();
-      } catch (error) {
-        console.error('💥 Error en submit:', error);
-        alert('❌ Error de conexión: ' + error.message);
-      } finally {
-        if (submitBtn) {
-          submitBtn.classList.remove('loading');
-          submitBtn.textContent = editingItemId ? 'Actualizar Item' : 'Agregar al Menú';
-        }
-      }
-    });
-  }
-}
-
-// ✅ DELETE con token y manejo de expiración
-async function deleteItem(id) {
-  if (!confirm('¿Eliminar este ítem?')) return;
-
-  if (!requireAuth()) return;
-
-  try {
-    const headers = getHeaders();
-    console.log(`🗑️ DELETE /api/menu/${id}`);
-    
-    const response = await fetch(`/api/menu/${id}`, {
-      method: 'DELETE',
-      headers
-    });
-
-    if (!response.ok) {
-      handleUnauthorized(response.status);
-      const error = await response.json();
-      alert('❌ Error: ' + (error.error || 'No se pudo eliminar el ítem'));
-      return;
-    }
-
-    loadMenuItems();
-    alert('✅ Item eliminado correctamente');
-  } catch (error) {
-    console.error('💥 Error al eliminar:', error);
-    alert('Error al eliminar');
-  }
-}
-
-// ✅ Cargar item para edición - CORREGIDO: ahora usa /api/menu/:id
-async function editItem(id) {
-  console.log(`✏️ Editando item: ${id}`);
+// ✅ Helper mejorado para headers de autenticación con debug
+function getAuthHeaders() {
+  const token = localStorage.getItem('token');
   
-  if (!requireAuth()) return;
+  if (!token) {
+    console.warn('🔑 No hay token en localStorage. Redirigiendo a login...');
+    localStorage.clear();
+    window.location.href = '/login.html';
+    return null;
+  }
+  
+  // Opcional: decodificar el token para ver si está expirado (sin librerías externas)
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    const now = Date.now() / 1000;
+    if (payload.exp && payload.exp < now) {
+      console.warn('🔑 Token expirado. Redirigiendo a login...');
+      localStorage.clear();
+      window.location.href = '/login.html';
+      return null;
+    }
+  } catch (e) {
+    // Si no se puede decodificar, asumimos que es inválido
+    console.warn('🔑 Token inválido. Redirigiendo a login...');
+    localStorage.clear();
+    window.location.href = '/login.html';
+    return null;
+  }
+  
+  return { 
+    'Content-Type': 'application/json', 
+    'Authorization': `Bearer ${token}` 
+  };
+}
+
+async function loadMenuItems() {
+  console.log('📡 Cargando menú...');
+  const headers = getAuthHeaders();
+  if (!headers) return;
 
   try {
-    const headers = getHeaders();
-    
-    // ✅ CORRECCIÓN: Fetch directo por ID en lugar de traer todos y filtrar
-    const response = await fetch(`/api/menu/${id}`, { headers });
-    console.log('📡 Status de /api/menu/:id:', response.status);
+    const res = await fetch('/api/menu', { headers });
+    if (!res.ok) throw new Error(`Error del servidor: ${res.status}`);
 
-    if (!response.ok) {
-      handleUnauthorized(response.status);
-      if (response.status === 404) {
-        alert('❌ Item no encontrado en la base de datos');
-      }
-      return;
+    const items = await res.json();
+    console.log('✅ Items recibidos:', items.length);
+
+    const tbody = document.getElementById('menuTableBody');
+    if (!tbody) return;
+
+    tbody.innerHTML = items.length === 0
+      ? '<tr><td colspan="5" class="text-center">No hay items en el menú</td></tr>'
+      : items.map(item => `
+          <tr>
+            <td>${item.nombre}</td>
+            <td>$${Number(item.precio).toFixed(2)}</td>
+            <td>${item.categoria}</td>
+            <td>${item.disponible ? '✅ Disponible' : '❌ No disponible'}</td>
+            <td>
+              <button type="button" class="btn btn-edit" data-action="editar" data-id="${item._id}">Editar</button>
+              <button type="button" class="btn btn-delete" data-action="eliminar" data-id="${item._id}">Eliminar</button>
+            </td>
+          </tr>
+        `).join('');
+  } catch (error) {
+    console.error('💥 Error cargando menú:', error.message);
+    alert('❌ No se pudo cargar el menú. Revisá la consola.');
+  }
+}
+
+async function handleFormSubmit(e) {
+  e.preventDefault();
+  if (!validateForm()) return;
+
+  const submitBtn = document.getElementById('submitBtn');
+  const originalText = submitBtn.textContent;
+  submitBtn.textContent = editingItemId ? 'Actualizando...' : 'Guardando...';
+  submitBtn.disabled = true;
+
+  const headers = getAuthHeaders();
+  if (!headers) { submitBtn.disabled = false; submitBtn.textContent = originalText; return; }
+
+  const formData = new FormData(e.target);
+  const data = Object.fromEntries(formData);
+  data.precio = Number(data.precio);
+  data.stock = Number(data.stock);
+
+  const isEditing = !!editingItemId;
+  const url = isEditing ? `/api/menu/${editingItemId}` : '/api/menu';
+  const method = isEditing ? 'PUT' : 'POST';
+
+  try {
+    const res = await fetch(url, {
+      method,
+      headers,
+      body: JSON.stringify(data)
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: 'Error desconocido' }));
+      throw new Error(err.error || `Error ${res.status}`);
     }
 
-    const item = await response.json();
-    console.log('📦 Item cargado:', item);
+    alert(isEditing ? '✅ Item actualizado correctamente' : '✅ Item agregado correctamente');
+    e.target.reset();
+    clearErrors();
+    cancelEdit();
+    loadMenuItems();
+  } catch (error) {
+    console.error('💥 Error al guardar:', error.message);
+    alert('❌ ' + error.message);
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = editingItemId ? 'Actualizar Item' : 'Agregar al Menú';
+  }
+}
 
-    if (!item) {
-      alert('No se encontró el ítem');
-      return;
-    }
+async function editItem(id) {
+  console.log('✏️ Cargando item para editar:', id);
+  const headers = getAuthHeaders();
+  if (!headers) return;
 
-    // Llenar el formulario con los datos del item
+  try {
+    const res = await fetch(`/api/menu/${id}`, { headers });
+    if (!res.ok) throw new Error('Item no encontrado');
+
+    const item = await res.json();
+    if (!item) throw new Error('Item no existe');
+
     document.getElementById('nombre').value = item.nombre || '';
     document.getElementById('descripcion').value = item.descripcion || '';
     document.getElementById('precio').value = item.precio || '';
@@ -240,93 +182,76 @@ async function editItem(id) {
     document.getElementById('stock').value = item.stock ?? 0;
 
     editingItemId = id;
-    originalFormData = {
-      nombre: item.nombre,
-      descripcion: item.descripcion,
-      precio: item.precio,
-      categoria: item.categoria,
-      stock: item.stock
-    };
-
-    const submitBtn = document.getElementById('submitBtn');
-    const cancelEditBtn = document.getElementById('cancelEditBtn');
-    const editModeText = document.getElementById('editModeText');
-
-    if (submitBtn) submitBtn.textContent = 'Actualizar Item';
-    if (cancelEditBtn) cancelEditBtn.style.display = 'inline-block';
-    if (editModeText) editModeText.style.display = 'block';
-
+    document.getElementById('submitBtn').textContent = 'Actualizar Item';
+    document.getElementById('cancelEditBtn').style.display = 'inline-block';
+    document.getElementById('editModeText').style.display = 'block';
     document.getElementById('menuForm').scrollIntoView({ behavior: 'smooth' });
   } catch (error) {
-    console.error('💥 Error al cargar ítem para edición:', error);
-    alert('Error al cargar el ítem para edición');
+    console.error('💥 Error al cargar item:', error.message);
+    alert('❌ ' + error.message);
   }
 }
 
-// Validation functions
+async function deleteItem(id) {
+  if (!confirm('¿Eliminar este ítem del menú? Esta acción no se puede deshacer.')) return;
+
+  const headers = getAuthHeaders();
+  if (!headers) return;
+
+  try {
+    const res = await fetch(`/api/menu/${id}`, { method: 'DELETE', headers });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: 'Error desconocido' }));
+      throw new Error(err.error || `Error ${res.status}`);
+    }
+
+    alert('✅ Item eliminado correctamente');
+    loadMenuItems();
+  } catch (error) {
+    console.error('💥 Error al eliminar:', error.message);
+    alert('❌ ' + error.message);
+  }
+}
+
 function validateForm() {
   clearErrors();
   let isValid = true;
 
-  const nombre = document.getElementById('nombre')?.value.trim();
-  const descripcion = document.getElementById('descripcion')?.value.trim();
-  const precioInput = document.getElementById('precio')?.value;
-  const precio = precioInput ? parseFloat(precioInput) : NaN;
-  const categoria = document.getElementById('categoria')?.value;
-  const stockInput = document.getElementById('stock')?.value;
-  const stock = stockInput ? parseInt(stockInput) : NaN;
+  const fields = [
+    { id: 'nombre', errorId: 'error-nombre', check: v => v.trim() !== '' },
+    { id: 'descripcion', errorId: 'error-descripcion', check: v => v.trim() !== '' },
+    { id: 'precio', errorId: 'error-precio', check: v => !isNaN(v) && Number(v) > 0 },
+    { id: 'categoria', errorId: 'error-categoria', check: v => v !== '' },
+    { id: 'stock', errorId: 'error-stock', check: v => !isNaN(v) && Number(v) >= 0 }
+  ];
 
-  if (!document.getElementById('stock') || isNaN(stock) || stock < 0) {
-    showError('error-stock');
-    isValid = false;
-  }
-
-  if (!nombre) {
-    showError('error-nombre');
-    isValid = false;
-  }
-  if (!descripcion) {
-    showError('error-descripcion');
-    isValid = false;
-  }
-  if (!document.getElementById('precio') || precio <= 0 || isNaN(precio)) {
-    showError('error-precio');
-    isValid = false;
-  }
-  if (!categoria) {
-    showError('error-categoria');
-    isValid = false;
-  }
+  fields.forEach(({ id, errorId, check }) => {
+    const el = document.getElementById(id);
+    if (!check(el?.value)) {
+      showError(errorId);
+      isValid = false;
+    }
+  });
 
   return isValid;
 }
 
-function showError(errorId) {
-  const errorEl = document.getElementById(errorId);
-  if (errorEl) errorEl.classList.add('show');
+function showError(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.add('show');
 }
 
 function clearErrors() {
-  document.querySelectorAll('.error').forEach(error => {
-    error.classList.remove('show');
-  });
+  document.querySelectorAll('.error').forEach(el => el.classList.remove('show'));
 }
 
 function cancelEdit() {
-  const form = document.getElementById('menuForm');
-  const submitBtn = document.getElementById('submitBtn');
-  const cancelEditBtn = document.getElementById('cancelEditBtn');
-  const editModeText = document.getElementById('editModeText');
-
   editingItemId = null;
-  originalFormData = null;
-
-  if (form) form.reset();
+  document.getElementById('menuForm').reset();
   clearErrors();
-
-  if (submitBtn) submitBtn.textContent = 'Agregar al Menú';
-  if (cancelEditBtn) cancelEditBtn.style.display = 'none';
-  if (editModeText) editModeText.style.display = 'none';
+  document.getElementById('submitBtn').textContent = 'Agregar al Menú';
+  document.getElementById('cancelEditBtn').style.display = 'none';
+  document.getElementById('editModeText').style.display = 'none';
 }
 
 console.log('✅ main.js cargado correctamente');

@@ -46,6 +46,8 @@ header {
   justify-content: space-between;
   align-items: center;
   padding: 1rem 0;
+  margin-left: 1rem;
+  margin-right: 1rem;
 }
 
 .hamburger {

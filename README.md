@@ -1,4 +1,4 @@
-# 🍽️ Best Food - Sistema de Gestión de Restaurante
+# 🍽️ SmashBurger - Sistema de Gestión de Restaurante
 
 > Sistema completo para la administración de menús, pedidos, ventas y cierres de caja en restaurantes.
 

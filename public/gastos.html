@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -27,64 +28,48 @@
     </nav>
   </header>
 
-  <main class="container" style="padding-top: 100px; padding-bottom: 40px;">
+  <main class="container" style="padding-top: 100px; padding-bottom: 60px;">
     <h1 style="margin-bottom: 1.5rem;">Registro de gastos</h1>
 
     <!-- Formulario -->
-    <section class="form-container" style="max-width: 100%; margin-bottom: 2rem;">
+    <div class="form-container" style="max-width: 100%; margin-bottom: 1.5rem;">
       <form id="gastoForm">
-        <div class="form-actions" style="align-items: flex-end;">
-
-          <div class="form-group" style="flex: 2; min-width: 200px;">
-            <label for="detalle">Detalle del gasto</label>
-            <input type="text" id="detalle" placeholder="Ej: Descartables, Servilletas, Aceite...">
-          </div>
-
-          <div class="form-group" style="flex: 1; min-width: 150px;">
-            <label for="monto">Monto ($)</label>
-            <input type="number" id="monto" min="0" step="0.01" placeholder="0.00">
-          </div>
-
-          <div class="form-group" style="flex: 0;">
-            <button type="submit" class="btn" style="white-space: nowrap;">
-              Registrar gasto
-            </button>
-          </div>
-
+        <div class="form-group">
+          <label for="detalle">Detalle del gasto</label>
+          <input type="text" id="detalle" placeholder="Ej: Descartables, Servilletas, Aceite...">
         </div>
+        <div class="form-group">
+          <label for="monto">Monto ($)</label>
+          <input type="number" id="monto" min="0" step="0.01" placeholder="0.00">
+        </div>
+        <button type="submit" class="btn" style="background: linear-gradient(135deg, #3B6D11, #27500A);">
+          Registrar gasto
+        </button>
       </form>
-    </section>
+    </div>
 
-    <!-- Total -->
-    <section class="form-container" style="max-width: 100%; margin-bottom: 2rem;">
-      <div class="edit-mode" style="font-size: 1.1rem;">
-        💸 Total de gastos: <strong id="totalGastos">$0.00</strong>
+    <!-- Total y botón cerrar período -->
+    <div class="form-container" style="max-width: 100%; margin-bottom: 1.5rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+        <div class="edit-mode" style="font-size: 1rem; margin: 0; flex: 1; min-width: 180px;">
+          Total del período: <strong id="totalGastos">$0.00</strong>
+        </div>
+        <button type="button" id="btnCerrarPeriodo" class="btn"
+          style="display: none; background: #FAEEDA; border: 1px solid #BA7517; color: #633806; width: auto; flex: 1; min-width: 180px;">
+          Cerrar período y archivar
+        </button>
       </div>
-    </section>
+    </div>
 
-    <!-- Tabla -->
-    <section>
-      <div class="table-container">
-        <table>
-          <thead>
-            <tr>
-              <th>Fecha</th>
-              <th>Detalle</th>
-              <th>Monto</th>
-              <th>Acción</th>
-            </tr>
-          </thead>
-          <tbody id="gastosBody">
-            <tr>
-              <td colspan="4" style="text-align:center;">Cargando gastos...</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+    <!-- Lista de gastos como tarjetas -->
+    <div id="gastosLista" style="display: flex; flex-direction: column; gap: 10px;">
+      <p style="text-align: center; color: #888;">Cargando gastos...</p>
+    </div>
+
   </main>
 
   <script src="/js/auth.service.js"></script>
   <script src="/js/gastos.js"></script>
 </body>
+
 </html>

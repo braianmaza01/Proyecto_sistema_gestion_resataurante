@@ -60,6 +60,8 @@ async function cargarResumen() {
     actualizarCampo('pedidosPagados', data.pedidosPagados ?? 0);
     actualizarCampo('pedidosPendientes', data.pedidosPendientes ?? 0);
     actualizarCampo('pedidosCancelados', data.pedidosCancelados ?? 0);
+    actualizarCampo('totalGastosHoy', Number(data.totalGastosHoy || 0).toFixed(2), '$'); // ✅ Nueva
+    actualizarCampo('gananciaNeta', Number(data.gananciaNeta || 0).toFixed(2), '$');     // ✅ Nueva
   } catch (error) {
     console.error('💥 Error cargando resumen:', error.message);
     alert('❌ Error al cargar el resumen: ' + error.message);
@@ -118,6 +120,8 @@ async function imprimirCierre() {
   actualizarCampo('impPedidosPagados', document.getElementById('pedidosPagados')?.textContent || '0');
   actualizarCampo('impPedidosPendientes', document.getElementById('pedidosPendientes')?.textContent || '0');
   actualizarCampo('impPedidosCancelados', document.getElementById('pedidosCancelados')?.textContent || '0');
+  actualizarCampo('impTotalGastosHoy', document.getElementById('totalGastosHoy')?.textContent || '0.00');
+  actualizarCampo('impGananciaNeta', document.getElementById('gananciaNeta')?.textContent || '0.00');
 
   // Completar turno y observaciones
   const impTurno = document.getElementById('impTurno');

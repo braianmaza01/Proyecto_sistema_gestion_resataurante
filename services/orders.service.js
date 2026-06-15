@@ -3,6 +3,7 @@ const MenuItem = require('../models/MenuItem');
 const Order = require('../models/Order');
 const CashClosing = require('../models/CashClosing');
 const { logAction } = require('./audit.service');
+const Expense = require('../models/Expense');
 
 // 🔧 Helper para obtener inicio y fin de un día (hora local)
 // function getDayRange(date = new Date()) {
@@ -65,7 +66,11 @@ async function getCloseReport(fecha = new Date()) {
   const pedidosPendientes = pedidosValidos.filter(o => !o.pagado).length;
   const pedidosCancelados = pedidos.filter(o => o.estado === 'Cancelado').length;
 
-  return { totalVentas, totalDelivery, pedidosTotales, pedidosPagados, pedidosPendientes, pedidosCancelados };
+  const gastosHoy = await Expense.find({ createdAt: { $gte: start, $lte: end } });
+  const totalGastosHoy = gastosHoy.reduce((acc, g) => acc + Number(g.monto || 0), 0);
+  const gananciaNeta = totalVentas - totalGastosHoy;
+
+  return { totalVentas, totalDelivery, pedidosTotales, pedidosPagados, pedidosPendientes, pedidosCancelados, totalGastosHoy, gananciaNeta };
 }
 
 async function createOrder(data, userId = null) {

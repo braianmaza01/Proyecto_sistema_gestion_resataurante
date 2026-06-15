@@ -17,6 +17,10 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // ✅ Botón cerrar período
+  const btnCerrar = document.getElementById('btnCerrarPeriodo');
+  if (btnCerrar) btnCerrar.addEventListener('click', cerrarPeriodo)
+
   cargarGastos();
 });
 
@@ -56,33 +60,41 @@ async function cargarGastos() {
 }
 
 function renderGastos(gastos) {
-  const tbody = document.getElementById('gastosBody');
+  const lista = document.getElementById('gastosLista');
   const totalEl = document.getElementById('totalGastos');
 
-  if (!tbody) return;
+  if (!lista) return;
 
-  // Calcular total
   const total = gastos.reduce((acc, g) => acc + Number(g.monto || 0), 0);
   if (totalEl) totalEl.textContent = `$${total.toFixed(2)}`;
 
+  const btnCerrar = document.getElementById('btnCerrarPeriodo');
+  if (btnCerrar) btnCerrar.style.display = gastos.length > 0 ? 'inline-block' : 'none';
+
   if (gastos.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;">No hay gastos registrados</td></tr>`;
+    lista.innerHTML = `<p style="text-align:center; color:#888;">No hay gastos registrados</p>`;
     return;
   }
 
-  tbody.innerHTML = gastos.map(g => {
+  lista.innerHTML = gastos.map(g => {
     const fecha = g.createdAt ? new Date(g.createdAt).toLocaleDateString('es-AR') : '-';
     return `
-      <tr>
-        <td>${fecha}</td>
-        <td>${g.detalle}</td>
-        <td>$${Number(g.monto).toFixed(2)}</td>
-        <td>
-          <button type="button" class="btn btn-sm btn-eliminar-gasto" data-id="${g._id}">
-            Eliminar
-          </button>
-        </td>
-      </tr>
+      <div class="form-container" style="max-width: 100%; margin: 0; padding: 1rem 1.25rem;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;">
+          <div style="flex: 1;">
+            <div style="font-weight: 600; color: #2c3e50; margin-bottom: 2px;">${g.detalle}</div>
+            <div style="font-size: 0.85rem; color: #888;">${fecha}</div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px; flex-shrink: 0;">
+            <span style="font-size: 1rem; font-weight: 600; color: #2c3e50;">$${Number(g.monto).toFixed(2)}</span>
+            <button type="button" class="btn btn-sm btn-eliminar-gasto"
+              data-id="${g._id}"
+              style="background: #FCEBEB; border: 1px solid #A32D2D; color: #791F1F; width: auto;">
+              Eliminar
+            </button>
+          </div>
+        </div>
+      </div>
     `;
   }).join('');
 }
@@ -148,6 +160,35 @@ async function eliminarGasto(id) {
     cargarGastos();
   } catch (error) {
     console.error('💥 Error al eliminar:', error.message);
+    alert('❌ ' + error.message);
+  }
+}
+
+async function cerrarPeriodo() {
+  if (!confirm('¿Cerrar el período actual? Los gastos se van a archivar y la lista quedará vacía para empezar de nuevo.')) return;
+
+  const headers = getAuthHeaders();
+  if (!headers) return;
+
+  const observaciones = prompt('Observaciones del período (opcional):') || '';
+
+  try {
+    const res = await fetch('/api/expenses/close-period', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ observaciones })
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: 'Error desconocido' }));
+      throw new Error(err.error || `Error ${res.status}`);
+    }
+
+    const data = await res.json();
+    alert(`✅ ${data.message}\nTotal archivado: $${Number(data.period.totalGastos).toFixed(2)}`);
+    cargarGastos();
+  } catch (error) {
+    console.error('💥 Error al cerrar período:', error.message);
     alert('❌ ' + error.message);
   }
 }

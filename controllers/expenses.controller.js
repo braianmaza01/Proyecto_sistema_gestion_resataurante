@@ -30,8 +30,30 @@ async function deleteExpense(req, res) {
   }
 }
 
+async function getExpensesToday(req, res) {
+  try {
+    const data = await expensesService.getExpensesToday();
+    res.json(data);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+}
+
+async function closePeriod(req, res) {
+  try {
+    const userId = req.user?.id;
+    const { observaciones = '' } = req.body;
+    const period = await expensesService.closePeriod(observaciones, userId);
+    res.status(201).json({ message: 'Período cerrado correctamente', period });
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+}
+
 module.exports = {
   getExpenses,
   createExpense,
-  deleteExpense
+  deleteExpense,
+  getExpensesToday,
+  closePeriod
 };

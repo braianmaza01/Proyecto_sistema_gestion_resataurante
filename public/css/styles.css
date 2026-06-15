@@ -20,7 +20,7 @@ body {
 header {
   background: linear-gradient(135deg, #2f1a0f, #031420);
   color: white;
-  padding: 1rem 0;
+  padding: 0rem 0;
   position: fixed;
   width: 100%;
   top: 0;

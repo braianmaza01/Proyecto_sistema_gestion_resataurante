@@ -5,11 +5,28 @@ const CashClosing = require('../models/CashClosing');
 const { logAction } = require('./audit.service');
 
 // 🔧 Helper para obtener inicio y fin de un día (hora local)
+// function getDayRange(date = new Date()) {
+//   const start = new Date(date);
+//   start.setHours(0, 0, 0, 0);
+//   const end = new Date(date);
+//   end.setHours(23, 59, 59, 999);
+//   return { start, end };
+// }
+
+// nueva funcion para obtener rango de día en UTC (evita problemas de zona horaria del servidor)
 function getDayRange(date = new Date()) {
-  const start = new Date(date);
-  start.setHours(0, 0, 0, 0);
-  const end = new Date(date);
-  end.setHours(23, 59, 59, 999);
+  const start = new Date(Date.UTC(
+    date.getUTCFullYear(),
+    date.getUTCMonth(),
+    date.getUTCDate(),
+    0, 0, 0, 0
+  ));
+  const end = new Date(Date.UTC(
+    date.getUTCFullYear(),
+    date.getUTCMonth(),
+    date.getUTCDate(),
+    23, 59, 59, 999
+  ));
   return { start, end };
 }
 
@@ -61,11 +78,12 @@ async function createOrder(data, userId = null) {
     pagado = false,
     metodoPago = 'efectivo',
     customerName = '',
-    customerPhone = ''
+    customerPhone = '',
+    nota = ''
   } = data;
 
   if (!items || !Array.isArray(items) || items.length === 0) throw new Error('El pedido debe tener items');
-  if (!['local', 'retira', 'delivery'].includes(tipoPedido)) throw new Error('Tipo de pedido inválido');
+  if (!['retira', 'delivery'].includes(tipoPedido)) throw new Error('Tipo de pedido inválido');
   if (!['efectivo', 'transferencia', 'tarjeta', 'delivery'].includes(metodoPago)) throw new Error('Método de pago inválido');
   if (tipoPedido === 'delivery' && !String(deliveryPerson).trim()) throw new Error('Debés indicar el repartidor para pedidos delivery');
 
@@ -108,6 +126,7 @@ async function createOrder(data, userId = null) {
     metodoPago,
     customerName: String(customerName).trim(),
     customerPhone: String(customerPhone).trim(),
+    nota: String(nota).trim(),
     items: orderItems,
     total: total + (Number(deliveryFee) || 0)
   });
@@ -135,9 +154,7 @@ async function updateOrderStatus(id, estado, userId = null) {
   if (!currentOrder) throw new Error('Pedido no encontrado');
 
   // Validación de flujo
-  if (estado === 'Listo' && !currentOrder.pagado) {
-    throw new Error('No podés marcar como Listo un pedido que no está pagado');
-  }
+
 
   // ✅ NUEVO: Si cambia a Cancelado (y no lo estaba antes), devolver stock
   if (estado === 'Cancelado' && currentOrder.estado !== 'Cancelado') {
@@ -146,7 +163,9 @@ async function updateOrderStatus(id, estado, userId = null) {
     }
   }
 
-  const updated = await Order.findByIdAndUpdate(id, { estado }, { new: true, runValidators: true });
+  // Si el estado es Listo, marcamos como pagado automáticamente
+  const updateData = estado === 'Listo' ? { estado, pagado: true } : { estado };
+  const updated = await Order.findByIdAndUpdate(id, updateData, { new: true, runValidators: true });
 
   await logAction({
     userId,

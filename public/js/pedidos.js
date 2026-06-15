@@ -3,7 +3,7 @@ let carrito = [];
 
 document.addEventListener('DOMContentLoaded', () => {
   console.log('🚀 pedidos.js: DOM listo');
-  
+
   const hamburger = document.getElementById('hamburger');
   const navList = document.getElementById('navList');
   const tipoPedido = document.getElementById('tipoPedido');
@@ -24,12 +24,23 @@ document.addEventListener('DOMContentLoaded', () => {
     btnConfirmar.addEventListener('click', confirmarPedido);
   }
 
+  // ✅ Botón flotante carrito
+  const btnFlotante = document.getElementById('btnFlotanteCarrito');
+  if (btnFlotante) {
+    btnFlotante.addEventListener('click', () => {
+      const carritoBox = document.querySelector('.carrito-box');
+      if (carritoBox) {
+        carritoBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  }
+
   // ✅ Event delegation para botones "Agregar" (seguro contra XSS)
   if (menuContainer) {
     menuContainer.addEventListener('click', (e) => {
       const btn = e.target.closest('.btn-agregar');
       if (!btn || btn.disabled) return;
-      
+
       agregarAlPedido(
         btn.dataset.id,
         btn.dataset.nombre,
@@ -52,7 +63,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 async function cargarMenu() {
   console.log('📡 Cargando menú desde /api/menu...');
-  
+
   const token = localStorage.getItem('token');
   const headers = {
     'Content-Type': 'application/json',
@@ -141,8 +152,8 @@ function renderCarrito() {
   const total = subtotal + deliveryFee;
 
   if (list) {
-    list.innerHTML = carrito.length === 0 
-      ? '<li>No hay productos agregados</li>' 
+    list.innerHTML = carrito.length === 0
+      ? '<li>No hay productos agregados</li>'
       : carrito.map(item => `
           <li>
             ${item.nombre} x${item.cantidad} - $${(item.precio * item.cantidad).toFixed(2)}
@@ -155,7 +166,20 @@ function renderCarrito() {
   setEl('subtotalPedido', subtotal.toFixed(2));
   setEl('deliveryFeeResumen', deliveryFee.toFixed(2));
   setEl('totalPedido', total.toFixed(2));
+
+  // ✅ Actualizar badge del botón flotante
+  const badge = document.getElementById('carritoBadge');
+  if (badge) {
+    const totalItems = carrito.reduce((acc, item) => acc + item.cantidad, 0);
+    badge.textContent = totalItems;
+    if (totalItems > 0) {
+      badge.classList.remove('oculto');
+    } else {
+      badge.classList.add('oculto');
+    }
+  }
 }
+
 
 function quitarDelCarrito(id) {
   carrito = carrito.filter(item => item.menuItemId !== id);
@@ -185,6 +209,8 @@ async function confirmarPedido() {
   const paidToDelivery = document.getElementById('paidToDelivery')?.checked || false;
   const pagado = document.getElementById('pagado')?.checked || false;
   const metodoPago = document.getElementById('metodoPago')?.value || 'efectivo';
+  const nota = document.getElementById('notaPedido')?.value.trim() || ''; // ✅ Agregamos esto
+
 
   if (tipoPedido === 'delivery' && !deliveryPerson) {
     return alert('Debés indicar el repartidor');
@@ -202,7 +228,7 @@ async function confirmarPedido() {
     const res = await fetch('/api/orders', {
       method: 'POST',
       headers,
-      body: JSON.stringify({ items, tipoPedido, customerName, customerPhone, deliveryPerson, deliveryFee, paidToDelivery, pagado, metodoPago })
+      body: JSON.stringify({ items, tipoPedido, customerName, customerPhone, deliveryPerson, deliveryFee, paidToDelivery, pagado, metodoPago, nota })
     });
 
     if (!res.ok) {
@@ -219,6 +245,8 @@ async function confirmarPedido() {
     cargarMenu();
     const pagadoEl = document.getElementById('pagado');
     if (pagadoEl) pagadoEl.checked = false;
+    const notaEl = document.getElementById('notaPedido');  // ✅ Agregamos esto
+    if (notaEl) notaEl.value = '';
   } catch (error) {
     console.error('💥 Error al confirmar:', error.message);
     alert('❌ ' + error.message);

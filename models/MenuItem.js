@@ -7,7 +7,7 @@ const menuItemSchema = new mongoose.Schema({
   categoria: { 
     type: String, 
     required: true, 
-    enum: ['Entradas', 'Platos Principales', 'Bebidas', 'Postres']
+    enum: ['Comida', 'Promos', 'Bebidas'] // ✅ Nuevas categorías
   },
   stock: { type: Number, required: true, min: 0, default: 0 },
   imagen: { type: String, default: '' },

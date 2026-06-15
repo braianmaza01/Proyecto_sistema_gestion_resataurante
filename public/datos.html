@@ -18,14 +18,16 @@
         <nav class="container nav-mobile">
             <!-- <div class="logo">
                 <img src="img/smashburger.jpg" alt="Logo SmashBurger"> -->
-               
+
             </div>
             <button class="hamburger" id="hamburger">☰</button>
-            <ul class="nav-list" id="navList">
-                <li><a href="index.html" class="nav-link">Inicio</a></li>
-                <li><a href="datos.html" class="nav-link active">Menú</a></li>
-                <li><a href="pedidos.html" class="nav-link">Pedidos</a></li>
-            </ul>
+            <ul id="navList" class="nav-list">
+                <li><a href="/index.html">Inicio</a></li>
+                <li><a href="/datos.html">Menú</a></li>
+                <li><a href="/pedidos.html">Pedidos</a></li>
+                <li><a href="/historial.html">Historial</a></li>
+                <li><a href="/gastos.html">Gastos</a></li>
+                <li><a href="/cierre.html">Cierre de caja</a></li </ul>
         </nav>
     </header>
 
@@ -59,10 +61,10 @@
                             <label for="categoria">Categoría *</label>
                             <select id="categoria" name="categoria" required>
                                 <option value="">Seleccionar...</option>
-                                <option value="Entradas">Entradas</option>
-                                <option value="Platos Principales">Platos Principales</option>
-                                <option value="Bebidas">Bebidas</option>
-                                <option value="Postres">Postres</option>
+                                <option value="Comida">Comida</option> <!-- ✅ Nueva -->
+                                <option value="Promos">Promos</option> <!-- ✅ Nueva -->
+                                <option value="Bebidas">Bebidas</option> <!-- ✅ Se mantiene -->
+                                <!-- ✅ Eliminamos Entradas, Platos Principales y Postres -->
                             </select>
                             <div class="error" id="error-categoria">Debe seleccionar una categoría</div>
                         </div>

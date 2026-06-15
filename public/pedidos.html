@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Pedidos</title>
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
 
   <script>
     if (!localStorage.getItem('token')) {
@@ -23,6 +24,8 @@
         <li><a href="/datos.html">Menú</a></li>
         <li><a href="/pedidos.html">Pedidos</a></li>
         <li><a href="/historial.html">Historial</a></li>
+        <li><a href="/gastos.html">Gastos</a></li>
+        <li><a href="/cierre.html">Cierre de caja</a></li>
       </ul>
     </nav>
   </header>
@@ -41,9 +44,9 @@
       <div class="form-group">
         <label for="tipoPedido">Tipo de pedido</label>
         <select id="tipoPedido">
-          <option value="local">Local</option>
-          <option value="retira">Retira</option>
+          <option value="retira">Retira</option> <!-- ✅ Ahora es la primera opción -->
           <option value="delivery">Delivery</option>
+          <!-- ✅ Eliminamos: <option value="local">Local</option> -->
         </select>
       </div>
 
@@ -93,6 +96,12 @@
         </label>
       </div>
 
+      <!-- ✅ NUEVO: Nota del pedido -->
+      <div class="form-group">
+        <label for="notaPedido">Nota del pedido</label>
+        <textarea id="notaPedido" rows="2" placeholder="Ej: sin aderezo, sin cebolla, bien cocido..."></textarea>
+      </div>
+
       <div class="carrito-box">
         <h2>Carrito</h2>
         <ul id="carritoList"></ul>
@@ -109,6 +118,12 @@
       </div>
     </section>
   </main>
+
+  <!-- ✅ Botón flotante carrito - solo móvil -->
+  <button class="btn-flotante-carrito" id="btnFlotanteCarrito" aria-label="Ir al carrito">
+    <i class="ti ti-shopping-cart" aria-hidden="true"></i>
+    <span class="carrito-badge oculto" id="carritoBadge">0</span>
+  </button>
 
   <!-- <script src="/js/login.js"></script> -->
   <script src="/js/auth.service.js"></script>

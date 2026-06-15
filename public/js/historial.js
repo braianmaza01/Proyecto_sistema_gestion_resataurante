@@ -3,7 +3,7 @@ let pedidos = [];
 
 document.addEventListener('DOMContentLoaded', () => {
   console.log('🚀 historial.js: DOM listo');
-  
+
   const hamburger = document.getElementById('hamburger');
   const navList = document.getElementById('navList');
   const filtroTipo = document.getElementById('filtroTipo');
@@ -35,10 +35,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
 async function cargarHistorial() {
   console.log('📡 Cargando historial desde /api/orders...');
-  
+
   // ✅ NUEVO: Limpiar el array local ANTES del fetch para evitar datos cacheados
   pedidos = [];
-  
+
   const token = localStorage.getItem('token');
   if (!token) {
     console.warn('🔑 Sin token. Redirigiendo a login...');
@@ -87,12 +87,8 @@ async function cargarHistorial() {
 
 function renderHistorial(message = '') {
   const tbody = document.getElementById('historialBody');
+  const cards = document.getElementById('historialCards');
   const resumen = document.getElementById('resumenVentas');
-  
-  if (!tbody) {
-    console.error('❌ No se encontró #historialBody en el HTML');
-    return;
-  }
 
   const tipo = document.getElementById('filtroTipo')?.value || 'todos';
   const estado = document.getElementById('filtroEstado')?.value || 'todos';
@@ -111,16 +107,33 @@ function renderHistorial(message = '') {
   }
 
   if (message) {
-    tbody.innerHTML = `<tr><td colspan="8" class="text-center" style="color:#e74c3c;">${message}</td></tr>`;
+    if (tbody) tbody.innerHTML = `<tr><td colspan="8" style="color:#e74c3c;">${message}</td></tr>`;
+    if (cards) cards.innerHTML = `<p style="color:#e74c3c; text-align:center;">${message}</p>`;
     return;
   }
 
   if (!filtrados.length) {
-    tbody.innerHTML = `<tr><td colspan="8" class="text-center">No hay pedidos con esos filtros</td></tr>`;
+    if (tbody) tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;">No hay pedidos con esos filtros</td></tr>`;
+    if (cards) cards.innerHTML = `<p style="text-align:center; color:#888;">No hay pedidos con esos filtros</p>`;
     return;
   }
 
-  tbody.innerHTML = filtrados.map(crearFilaPedido).join('');
+  // Tabla desktop
+  if (tbody) tbody.innerHTML = filtrados.map(crearFilaPedido).join('');
+
+  // Tarjetas móvil
+  if (cards) cards.innerHTML = filtrados.map(crearTarjetaPedido).join('');
+}
+
+function getClaseEstado(estado) {
+  const clases = {
+    'Pendiente': 'estado-pendiente',
+    'En preparación': 'estado-preparacion',
+    'Listo': 'estado-listo',
+    'Entregado': 'estado-entregado',
+    'Cancelado': 'estado-cancelado'
+  };
+  return clases[estado] || '';
 }
 
 function calcularResumen(orders) {
@@ -159,17 +172,17 @@ function generarResumenHTML(totalVentas, totalDelivery, pedidosPagados, pedidosP
 
 function crearFilaPedido(order) {
   if (!order) return '';
-  
+
   const fecha = order.createdAt ? new Date(order.createdAt).toLocaleString('es-AR') : '-';
   const cliente = order.customerName?.trim() ? order.customerName : 'Sin nombre';
   const total = Number(order.total || 0).toFixed(2);
   const pagado = order.pagado ? 'Sí' : 'No';
   const estadoActual = order.estado || 'Pendiente';
-  const isPagado = !!order.pagado;
   const isFinal = ['Entregado', 'Cancelado'].includes(estadoActual);
+  const claseEstado = getClaseEstado(estadoActual);
 
   return `
-    <tr>
+    <tr class="${claseEstado}">
       <td>${order.numeroPedido ?? '-'}</td>
       <td>${fecha}</td>
       <td>${cliente}</td>
@@ -178,16 +191,48 @@ function crearFilaPedido(order) {
       <td>$${total}</td>
       <td>${estadoActual}</td>
       <td>
-        <div style="display:flex; flex-direction:column; gap:4px; align-items: flex-start;">
+        <div style="display:flex; flex-direction:column; gap:4px;">
           <button type="button" class="btn btn-sm btn-accion" data-action="ver" data-id="${order._id}">Ver</button>
-          <button type="button" class="btn btn-sm btn-accion" data-action="pagado" data-id="${order._id}" ${isPagado || isFinal ? 'disabled' : ''}>Pagado</button>
-          <button type="button" class="btn btn-sm btn-accion" data-action="estado" data-estado="En preparación" data-id="${order._id}" ${!isPagado || isFinal || estadoActual === 'En preparación' ? 'disabled' : ''}>En prep.</button>
-          <button type="button" class="btn btn-sm btn-accion" data-action="estado" data-estado="Listo" data-id="${order._id}" ${!isPagado || isFinal || estadoActual === 'Listo' ? 'disabled' : ''}>Listo</button>
-          <button type="button" class="btn btn-sm btn-accion" data-action="estado" data-estado="Entregado" data-id="${order._id}" ${!isPagado || isFinal || estadoActual === 'Entregado' ? 'disabled' : ''}>Entregado</button>
+          <button type="button" class="btn btn-sm btn-accion" data-action="estado" data-estado="Listo" data-id="${order._id}" ${isFinal || estadoActual === 'Listo' ? 'disabled' : ''}>Listo</button>
+          <button type="button" class="btn btn-sm btn-accion" data-action="estado" data-estado="Entregado" data-id="${order._id}" ${isFinal || estadoActual === 'Entregado' ? 'disabled' : ''}>Entregado</button>
           <button type="button" class="btn btn-sm btn-accion" data-action="estado" data-estado="Cancelado" data-id="${order._id}" ${isFinal ? 'disabled' : ''}>Cancelar</button>
         </div>
       </td>
     </tr>
+  `;
+}
+
+function crearTarjetaPedido(order) {
+  if (!order) return '';
+
+  const fecha = order.createdAt ? new Date(order.createdAt).toLocaleDateString('es-AR') : '-';
+  const cliente = order.customerName?.trim() ? order.customerName : 'Sin nombre';
+  const total = Number(order.total || 0).toFixed(2);
+  const estadoActual = order.estado || 'Pendiente';
+  const isFinal = ['Entregado', 'Cancelado'].includes(estadoActual);
+  const claseEstado = getClaseEstado(estadoActual);
+
+  return `
+    <div class="historial-card ${claseEstado}">
+      <div class="historial-card-header">
+        <span class="historial-card-numero">Pedido #${order.numeroPedido ?? '-'}</span>
+        <span class="historial-card-estado">${estadoActual}</span>
+      </div>
+      <div class="historial-card-body">
+        <span><strong>Cliente:</strong> ${cliente}</span>
+        <span><strong>Tipo:</strong> ${order.tipoPedido || '-'}</span>
+        <span><strong>Fecha:</strong> ${fecha}</span>
+        <span><strong>Pagado:</strong> ${order.pagado ? 'Sí' : 'No'}</span>
+        ${order.nota ? `<span><strong>Nota:</strong> ${order.nota}</span>` : ''}
+      </div>
+      <div class="historial-card-total">$${total}</div>
+      <div class="historial-card-actions">
+        <button type="button" class="btn btn-accion" data-action="ver" data-id="${order._id}">Ver</button>
+        <button type="button" class="btn btn-accion" data-action="estado" data-estado="Listo" data-id="${order._id}" ${isFinal || estadoActual === 'Listo' ? 'disabled' : ''}>Listo</button>
+        <button type="button" class="btn btn-accion" data-action="estado" data-estado="Entregado" data-id="${order._id}" ${isFinal || estadoActual === 'Entregado' ? 'disabled' : ''}>Entregado</button>
+        <button type="button" class="btn btn-accion" data-action="estado" data-estado="Cancelado" data-id="${order._id}" ${isFinal ? 'disabled' : ''}>Cancelar</button>
+      </div>
+    </div>
   `;
 }
 
@@ -275,6 +320,7 @@ async function verDetalle(id) {
       `Pagado: ${order.pagado ? 'Sí' : 'No'}\n` +
       `Estado: ${order.estado}\n` +
       `Total: $${Number(order.total || 0).toFixed(2)}\n\n` +
+      `Nota: ${order.nota || 'Sin nota'}\n\n` + // ✅ Agregamos nota al detalle
       `Items:\n${items || 'Sin items'}`
     );
   } catch (error) {

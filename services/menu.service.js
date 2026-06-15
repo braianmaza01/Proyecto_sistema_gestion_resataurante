@@ -23,7 +23,7 @@ async function createMenuItem(data, userId = null) {
   if (!nombre || !String(nombre).trim()) throw new Error('El nombre es obligatorio');
   if (!descripcion || !String(descripcion).trim()) throw new Error('La descripción es obligatoria');
   if (precio === undefined || precio === null || Number(precio) < 0) throw new Error('El precio es inválido');
-  if (!['Entradas', 'Platos Principales', 'Bebidas', 'Postres'].includes(categoria)) {
+  if (!['Comida', 'Promos', 'Bebidas'].includes(categoria)) {
     throw new Error('La categoría es inválida');
   }
 
@@ -57,7 +57,7 @@ async function updateMenuItem(id, data, userId = null) {
   if (data.descripcion !== undefined) update.descripcion = String(data.descripcion).trim();
   if (data.precio !== undefined) update.precio = Number(data.precio);
   if (data.categoria !== undefined) {
-    if (!['Entradas', 'Platos Principales', 'Bebidas', 'Postres'].includes(data.categoria)) {
+    if (!['Comida', 'Promos', 'Bebidas'].includes(data.categoria)) {
       throw new Error('La categoría es inválida');
     }
     update.categoria = data.categoria;

@@ -29,6 +29,7 @@ app.use('/api/orders', require('./routes/orders'));
 app.use('/api/sales', require('./routes/sales'));
 app.use('/api/users', require('./routes/users'));
 app.use('/api/auth', require('./routes/auth'));
+app.use('/api/expenses', require('./routes/expenses')); // NUEVO: Rutas para gastos
 
 // ✅ Ruta para servir el login como página principal (opcional, si querés que / cargue login.html)
 app.get('/', (req, res) => {

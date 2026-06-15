@@ -22,6 +22,7 @@
         <li><a href="/datos.html">Menú</a></li>
         <li><a href="/pedidos.html">Pedidos</a></li>
         <li><a href="/historial.html">Historial</a></li>
+        <li><a href="/gastos.html">Gastos</a></li>
         <li><a href="/cierre.html">Cierre de caja</a></li>
       </ul>
     </nav>
@@ -36,9 +37,9 @@
           <label for="filtroTipo">Filtrar por tipo</label>
           <select id="filtroTipo">
             <option value="todos">Todos</option>
-            <option value="local">Local</option>
             <option value="retira">Retira</option>
             <option value="delivery">Delivery</option>
+            <!-- ✅ Eliminamos: <option value="local">Local</option> -->
           </select>
         </div>
 
@@ -62,7 +63,7 @@
       </div>
     </section>
 
-    <section class="section" style="padding-top: 0;">
+    <!-- <section class="section" style="padding-top: 0;">
       <div class="table-container" style="margin-bottom: 1.5rem;">
         <div id="resumenVentas" class="form-container" style="max-width: 100%; margin-bottom: 1rem;"></div>
       </div>
@@ -88,6 +89,39 @@
           </tbody>
         </table>
       </div>
+    </section> -->
+    <!-- Reorganizamos para mostrar el resumen antes de la tabla, y agregamos una sección para las tarjetas en móvil -->
+    <section class="section" style="padding-top: 0;">
+      <div class="table-container" style="margin-bottom: 1.5rem;">
+        <div id="resumenVentas" class="form-container" style="max-width: 100%; margin-bottom: 1rem;"></div>
+      </div>
+
+      <!-- Tabla para desktop -->
+      <div class="table-container table-historial-desktop">
+        <table>
+          <thead>
+            <tr>
+              <th>N° Pedido</th>
+              <th>Fecha</th>
+              <th>Cliente</th>
+              <th>Tipo</th>
+              <th>Pago</th>
+              <th>Total</th>
+              <th>Estado</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody id="historialBody">
+            <tr>
+              <td colspan="8">Cargando ventas...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Tarjetas para móvil -->
+      <div class="historial-cards" id="historialCards"></div>
+
     </section>
   </main>
 

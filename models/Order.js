@@ -30,8 +30,8 @@ const orderSchema = new mongoose.Schema({
   },
   tipoPedido: {
     type: String,
-    enum: ['local', 'retira', 'delivery'],
-    default: 'local',
+    enum: ['retira', 'delivery'], // ✅ Eliminamos 'local'
+    default: 'retira',            // ✅ Nuevo default
     required: true
   },
   deliveryPerson: {
@@ -73,6 +73,11 @@ const orderSchema = new mongoose.Schema({
     type: Number,
     required: true,
     min: 0
+  },
+  nota: {
+    type: String,
+    default: '',
+    trim: true
   },
   estado: {
     type: String,
